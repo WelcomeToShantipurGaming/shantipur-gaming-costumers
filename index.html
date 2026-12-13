@@ -108,12 +108,6 @@ th{color:#8dcfff}
   </form>
  </div>
 
-  <div class="panel">
-  <h2>Customer Default PIN</h2>
-  <p>Set PIN 0000 for all active customers.</p>
-  <button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button>
-  <p id="defaultPinMessage" class="message"></p>
- </div>
  <div class="panel">
   <h2>Record Gaming Session</h2>
   <form id="sessionForm">
@@ -447,31 +441,6 @@ $("customerRows").onclick=async e=>{
   await loadDashboard();
  }
 };
- try{
-    const body=await error.context.json();
-    details=body.error||JSON.stringify(body);
-   }catch(e){}
-   throw new Error(details);
-  }
-
-  if(!data?.success){
-   throw new Error(data?.error||"Unknown error");
-  }
-
-  message.textContent="Success! PIN 0000 set for "+data.count+" active customers.";
-  alert(message.textContent);
-
- }catch(err){
-  message.textContent="Error: "+err.message;
-  alert(message.textContent);
- }finally{
-  button.disabled=false;
- }
-};
-
-
-4. Check: This new code must appear immediately above:
-$("refreshButton").onclick=loadDashboard;
  $("refreshButton").onclick=loadDashboard;
 
 $("logoutButton").onclick=async()=>{
