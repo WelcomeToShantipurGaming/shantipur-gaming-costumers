@@ -109,6 +109,13 @@ th{color:#8dcfff}
  </div>
 
  <div class="panel">
+  <h2>Customer Default PIN</h2>
+  <p>Set PIN 0000 for all active customers.</p>
+  <button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button>
+  <p id="defaultPinMessage" class="message"></p>
+ </div>
+ 
+ <div class="panel">
   <h2>Record Gaming Session</h2>
   <form id="sessionForm">
    <label>Select Customer</label>
@@ -459,6 +466,64 @@ $("customerRows").onclick=async e=>{
 
   alert("Customer reactivated successfully.");
   await loadDashboard();
+ }
+};
+ try{
+    const body=await error.context.json();
+    details=body.error||JSON.stringify(body);
+   }catch(e){}
+   throw new Error(details);
+  }
+
+  if(!data?.success){
+   throw new Error(data?.error||"Unknown error");
+  }
+
+  message.textContent="Success! PIN 0000 set for "+data.count+" active customers.";
+  alert(message.textContent);
+
+ }catch(err){
+  message.textContent="Error: "+err.message;
+  alert(message.textContent);
+ }finally{
+  button.disabled=false;
+ }
+};
+ $("defaultPinButton").onclick=async()=>{
+ if(!confirm("Set PIN 0000 for ALL active customers?"))return;
+
+ const button=$("defaultPinButton");
+ const message=$("defaultPinMessage");
+
+ button.disabled=true;
+ message.textContent="Setting default PIN...";
+
+ try{
+  const {data,error}=await db.functions.invoke("customer-portal",{
+   body:{action:"set_default_pin"}
+  });
+
+  if(error){
+   let details=error.message;
+   try{
+    const body=await error.context.json();
+    details=body.error||JSON.stringify(body);
+   }catch(e){}
+   throw new Error(details);
+  }
+
+  if(!data?.success){
+   throw new Error(data?.error||"Unknown error");
+  }
+
+  message.textContent="Success! PIN 0000 set for "+data.count+" active customers.";
+  alert(message.textContent);
+
+ }catch(err){
+  message.textContent="Error: "+err.message;
+  alert(message.textContent);
+ }finally{
+  button.disabled=false;
  }
 };
  $("refreshButton").onclick=loadDashboard;
