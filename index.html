@@ -320,6 +320,7 @@ $("customerForm").onsubmit=async e=>{
   if(!data?.success)throw new Error(data?.error||"Incorrect mobile number or PIN.");
 
   customerToken=data.token;
+  sessionStorage.setItem("customerToken",customerToken);
   await loadCustomerDashboard();
 
  }catch(err){
@@ -673,7 +674,20 @@ $("logoutButton").onclick=async()=>{
  }catch(err){
   console.error("Session restoration failed:",err);
  }
-});
+const savedCustomerToken=sessionStorage.getItem("customerToken");
+
+ if(savedCustomerToken){
+  customerToken=savedCustomerToken;
+
+  try{
+   await loadCustomerDashboard();
+  }catch(err){
+   customerToken=null;
+   sessionStorage.removeItem("customerToken");
+   console.error("Customer session restoration failed:",err);
+  }
+ }
+ });
  
 </script>
 </body>
