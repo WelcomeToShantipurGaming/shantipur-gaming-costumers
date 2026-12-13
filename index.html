@@ -325,7 +325,14 @@ $("addCustomerForm").onsubmit=async e=>{
    }
   });
 
-  if(pinError)throw pinError;
+  if(pinError){
+ let details=pinError.message;
+ try{
+  const body=await pinError.context.json();
+  details=body.error||JSON.stringify(body);
+ }catch(e){}
+ throw new Error("PIN setup failed: "+details);
+}
   if(!data?.success)throw new Error(data?.error||"PIN setup failed.");
 
   $("addCustomerForm").reset();
