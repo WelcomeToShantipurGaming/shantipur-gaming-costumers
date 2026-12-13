@@ -468,27 +468,6 @@ $("customerRows").onclick=async e=>{
   await loadDashboard();
  }
 };
- try{
-    const body=await error.context.json();
-    details=body.error||JSON.stringify(body);
-   }catch(e){}
-   throw new Error(details);
-  }
-
-  if(!data?.success){
-   throw new Error(data?.error||"Unknown error");
-  }
-
-  message.textContent="Success! PIN 0000 set for "+data.count+" active customers.";
-  alert(message.textContent);
-
- }catch(err){
-  message.textContent="Error: "+err.message;
-  alert(message.textContent);
- }finally{
-  button.disabled=false;
- }
-};
  $("refreshButton").onclick=loadDashboard;
 
 $("logoutButton").onclick=async()=>{
