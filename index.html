@@ -268,7 +268,10 @@ async function loadDashboard(){
     <td>${(Number(s.free_minutes_available||0)/60).toFixed(1)}</td>
     <td>
       <button type="button" data-action="edit" data-id="${safe(c.id)}">Edit</button>
-      <button type="button" data-action="deactivate" data-id="${safe(c.id)}" ${!c.is_active?"disabled":""}>Deactivate</button>
+      ${c.is_active
+ ? `<button type="button" data-action="deactivate" data-id="${safe(c.id)}">Deactivate</button>`
+ : `<button type="button" data-action="reactivate" data-id="${safe(c.id)}">Reactivate</button>`
+}
     </td>
    </tr>`;
   }).join(""):"<tr><td colspan='6'>No customers added yet.</td></tr>";
@@ -379,6 +382,19 @@ $("customerRows").onclick=async e=>{
    .eq("id",id);
   if(error){alert("Error: "+error.message);return;}
   alert("Customer deactivated successfully.");
+  await loadDashboard();
+ }
+
+ if(button.dataset.action==="reactivate"){
+  if(!confirm("Reactivate "+customer.full_name+"?"))return;
+
+  const {error}=await db.from("customers")
+   .update({is_active:true})
+   .eq("id",id);
+
+  if(error){alert("Error: "+error.message);return;}
+
+  alert("Customer reactivated successfully.");
   await loadDashboard();
  }
 };
