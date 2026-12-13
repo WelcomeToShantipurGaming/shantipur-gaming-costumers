@@ -3,238 +3,357 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Welcome to Shantipur Gaming Zone</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shantipur Gaming Zone</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;min-height:100vh;background:
- radial-gradient(ellipse at 15% 10%,#142b64,transparent 45%),
- radial-gradient(ellipse at 90% 85%,#32104f,transparent 40%),#070914;
- color:#fff;font-family:Arial,sans-serif;padding:20px
-}
-.container{width:100%;max-width:1050px;margin:auto}
-header{text-align:center;padding:20px 0 28px}
-.logo{font-size:42px}
-h1{color:#66c7ff;font-size:30px;letter-spacing:1px;text-shadow:0 0 18px #087cff}
-.subtitle{color:#aab4d0}
-.panel{
- background:rgba(17,23,45,.95);border:1px solid #304a80;
- border-radius:18px;padding:24px;margin-bottom:22px;
- box-shadow:0 0 25px #1255a322
-}
-h2{margin-top:0;color:#80cfff}
-label{display:block;margin:15px 0 8px;color:#cbd6f1}
-input{
- width:100%;padding:14px;background:#080e20;border:1px solid #39496b;
- border-radius:9px;color:white;font-size:15px
-}
-button{
- padding:13px 18px;border:0;border-radius:9px;color:white;
- background:linear-gradient(100deg,#087cff,#773cff);
- font-weight:bold;cursor:pointer
-}
+body{margin:0;min-height:100vh;padding:20px;color:white;font-family:Arial,sans-serif;background:radial-gradient(ellipse at 15% 10%,#142b64,transparent 45%),radial-gradient(ellipse at 90% 85%,#32104f,transparent 40%),#070914}
+.container{max-width:1100px;margin:auto}
+header{text-align:center;padding:20px 0}
+h1{font-size:28px;color:#66c7ff;text-shadow:0 0 18px #087cff}
+h2{color:#80cfff}
+.panel{background:#11172df2;border:1px solid #304a80;border-radius:16px;padding:22px;margin:20px 0;box-shadow:0 0 25px #1255a322}
+.tabs,.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{background:linear-gradient(100deg,#087cff,#773cff);border:0;color:white;padding:12px 17px;border-radius:8px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5}
-.tabs{display:flex;gap:10px;margin-bottom:20px}
 .tabs button{flex:1;background:#111a31;border:1px solid #384769}
 .tabs button.active{background:linear-gradient(100deg,#087cff,#773cff)}
-.hint,.muted{color:#9ca9c7;font-size:13px}
-.message{margin-top:15px;font-size:14px;line-height:1.5}
+input,select{width:100%;padding:13px;background:#080e20;border:1px solid #39496b;border-radius:8px;color:white;margin:8px 0 15px}
+label{color:#cbd6f1;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat{background:#0a1228;border:1px solid #293d69;border-radius:12px;padding:20px}
+.stat span{display:block;color:#9ca9c7;font-size:13px;margin-bottom:10px}
+.stat strong{font-size:25px;color:#80cfff}
 .hidden{display:none!important}
-.profile-grid{
- display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px
-}
-.profile-item{background:#0a1228;padding:16px;border-radius:12px;border:1px solid #293d69}
-.profile-item span{display:block;color:#8ea5ce;font-size:13px;margin-bottom:7px}
-.profile-item strong{font-size:18px}
-.hours-grid{
- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;
- margin:22px 0
-}
-.hour{
- aspect-ratio:1;border-radius:50%;border:2px solid #3a568d;
- background:radial-gradient(circle,#17284b,#0a1021);
- display:flex;flex-direction:column;align-items:center;justify-content:center;
- color:#dceaff;box-shadow:0 0 14px #087cff22
-}
-.hour .number{font-size:25px;font-weight:bold}
-.hour small{font-size:11px;color:#9eb5df;margin-top:5px}
-.hour.completed{border-color:#25c9ff;box-shadow:0 0 15px #087cff77}
-.free-hour{
- width:125px;height:125px;border-radius:50%;margin:20px auto;
- border:3px solid #a16bff;background:radial-gradient(circle,#37215f,#101027);
- display:flex;flex-direction:column;align-items:center;justify-content:center;
- box-shadow:0 0 22px #873cff66
-}
-.free-hour strong{font-size:22px;color:#d7baff}
-.free-hour small{color:#c9b5ee}
-.history{width:100%;border-collapse:collapse;margin-top:15px}
-.history th,.history td{text-align:left;padding:13px 9px;border-bottom:1px solid #293754;font-size:13px}
-.history th{color:#8dcfff}
-.empty{text-align:center;color:#8998b8;padding:25px 10px}
-.top-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.footer{text-align:center;color:#7886a6;font-size:12px;padding:20px}
-@media(max-width:550px){
- h1{font-size:23px}.panel{padding:17px}
- .hours-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
- .hour .number{font-size:21px}
- .history th,.history td{font-size:11px;padding:10px 5px}
-}
+.message{font-size:13px;line-height:1.5;margin-top:12px;color:#a9c9ff}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #293754;font-size:13px}
+th{color:#8dcfff}
+.table-wrap{overflow-x:auto}
+.muted{color:#9ca9c7;font-size:13px}
+.footer{text-align:center;color:#7886a6;font-size:12px;padding:25px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:500px){h1{font-size:22px}.panel{padding:16px}}
 </style>
 </head>
 <body>
 <main class="container">
 
 <header>
- <div class="logo">🎮</div>
+ <div style="font-size:42px">🎮</div>
  <h1>WELCOME TO SHANTIPUR GAMING ZONE</h1>
- <p class="subtitle">Your gaming hours. Your rewards. Your profile.</p>
+ <p class="muted">Your gaming hours. Your rewards. Your profile.</p>
 </header>
 
+<!-- LOGIN -->
 <section id="loginSection" class="panel">
  <div class="tabs">
-  <button id="customerTab" class="active" type="button">CUSTOMER LOGIN</button>
-  <button id="adminTab" type="button">ADMIN LOGIN</button>
+  <button id="customerTab" class="active" type="button">CUSTOMER</button>
+  <button id="adminTab" type="button">ADMIN</button>
  </div>
 
  <form id="customerForm">
   <h2>Customer Login</h2>
-  <p class="hint">View your gaming hours and free rewards.</p>
-  <label for="mobile">Mobile number</label>
-  <input id="mobile" type="tel" placeholder="Enter mobile number" required>
-  <label for="pin">4-digit PIN</label>
-  <input id="pin" type="password" inputmode="numeric" maxlength="4"
-   pattern="[0-9]{4}" placeholder="Enter your PIN" required>
-  <button style="width:100%;margin-top:20px" type="submit">CUSTOMER LOGIN</button>
-  <div class="message" id="customerMessage">
-   Secure customer PIN authentication is being configured.
-  </div>
+  <p class="muted">View your gaming hours and rewards.</p>
+  <label>Mobile number</label>
+  <input id="mobile" type="tel" required placeholder="Mobile number">
+  <label>4-digit PIN</label>
+  <input id="pin" type="password" maxlength="4" pattern="[0-9]{4}" required placeholder="4-digit PIN">
+  <button type="submit">CUSTOMER LOGIN</button>
+  <p id="customerMessage" class="message">Secure customer login will be activated after backend setup.</p>
  </form>
 
  <form id="adminForm" class="hidden">
   <h2>Admin Login</h2>
-  <p class="hint">Authorized management access only.</p>
-  <label for="email">Email address</label>
-  <input id="email" type="email" placeholder="Enter admin email" required>
-  <label for="password">Password</label>
-  <input id="password" type="password" placeholder="Enter password" required>
-  <button id="adminButton" style="width:100%;margin-top:20px" type="submit">LOGIN AS ADMIN</button>
-  <div class="message" id="adminMessage" role="status"></div>
+  <p class="muted">Authorized management access only.</p>
+  <label>Email address</label>
+  <input id="email" type="email" required placeholder="Admin email">
+  <label>Password</label>
+  <input id="password" type="password" required placeholder="Password">
+  <button id="loginButton" type="submit">LOGIN AS ADMIN</button>
+  <p id="loginMessage" class="message"></p>
  </form>
 </section>
 
-<section id="dashboard" class="hidden">
- <div class="panel">
-  <div class="top-actions">
-   <h2>Customer Profile</h2>
-   <button id="logoutButton" type="button">LOG OUT</button>
+<!-- ADMIN DASHBOARD -->
+<section id="adminDashboard" class="hidden">
+
+ <div class="panel section-title">
+  <div>
+   <h2>Admin Dashboard</h2>
+   <p class="muted">Shantipur Gaming Zone Management</p>
   </div>
-  <div class="profile-grid">
-   <div class="profile-item"><span>Customer Name</span><strong id="customerName">Waiting for customer data</strong></div>
-   <div class="profile-item"><span>Mobile Number</span><strong id="customerMobile">—</strong></div>
-   <div class="profile-item"><span>Paid Gaming Hours</span><strong id="paidHours">0 Hours</strong></div>
-   <div class="profile-item"><span>Free Hours Available</span><strong id="freeHours">0 Hours</strong></div>
+  <button id="logoutButton" type="button">LOG OUT</button>
+ </div>
+
+ <div class="panel">
+  <h2>Dashboard Overview</h2>
+  <div class="grid">
+   <div class="stat"><span>Total Customers</span><strong id="totalCustomers">0</strong></div>
+   <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
+   <div class="stat"><span>Free Hours Available</span><strong id="totalFree">0</strong></div>
   </div>
  </div>
 
  <div class="panel">
-  <h2>Paid Gaming Hours</h2>
-  <p class="hint">Every 10 paid hours earns 1 free gaming hour.</p>
-  <div class="hours-grid" id="hoursGrid"></div>
-  <h2 style="text-align:center">Your Free Hour</h2>
-  <div class="free-hour">
-   <strong id="freeCircle">0 / 1</strong>
-   <small>FREE HOUR</small>
+  <h2>Add New Customer</h2>
+  <form id="addCustomerForm">
+   <label>Customer Full Name</label>
+   <input id="newName" required placeholder="Enter full name">
+   <label>Mobile Number</label>
+   <input id="newMobile" required type="tel" placeholder="Enter mobile number">
+   <button id="addCustomerButton" type="submit">ADD CUSTOMER</button>
+   <p id="addCustomerMessage" class="message"></p>
+  </form>
+ </div>
+
+ <div class="panel">
+  <h2>Record Gaming Session</h2>
+  <form id="sessionForm">
+   <label>Select Customer</label>
+   <select id="sessionCustomer" required>
+    <option value="">Choose customer</option>
+   </select>
+
+   <label>Session Type</label>
+   <select id="sessionType" required>
+    <option value="paid">Paid Gaming</option>
+    <option value="free">Free Gaming</option>
+   </select>
+
+   <label>Duration (minutes)</label>
+   <input id="duration" type="number" min="1" required placeholder="Example: 60">
+
+   <label>Notes (optional)</label>
+   <input id="notes" placeholder="Optional notes">
+
+   <button id="sessionButton" type="submit">SAVE GAMING SESSION</button>
+   <p id="sessionMessage" class="message"></p>
+  </form>
+ </div>
+
+ <div class="panel">
+  <div class="section-title">
+   <h2>Manage Customers</h2>
+   <button id="refreshButton" type="button">REFRESH DATA</button>
   </div>
-  <p class="hint" style="text-align:center">Your reward progress will appear here.</p>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th></tr></thead>
+    <tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody>
+   </table>
+  </div>
  </div>
 
  <div class="panel">
   <h2>Gameplay History</h2>
-  <div style="overflow-x:auto">
-   <table class="history">
-    <thead><tr><th>Date</th><th>Session</th><th>Duration</th><th>Type</th></tr></thead>
-    <tbody id="historyBody">
-     <tr><td colspan="4" class="empty">No gameplay history available yet.</td></tr>
-    </tbody>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead>
+    <tbody id="sessionRows"><tr><td colspan="5">Loading...</td></tr></tbody>
    </table>
   </div>
  </div>
+
 </section>
 
 <footer class="footer">PLAYSTATION GAMING ZONE · SHANTIPUR</footer>
 </main>
 
 <script>
-// Keep your existing Supabase project URL and publishable key.
 const SUPABASE_URL = "https://yftiayfepoqmsstldpee.supabase.co";
+
+// Keep the same publishable key from your existing index.html.
 const SUPABASE_KEY = "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp";
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser = null;
+let customers = [];
+let summaries = [];
 
-const customerTab=document.getElementById("customerTab");
-const adminTab=document.getElementById("adminTab");
-const customerForm=document.getElementById("customerForm");
-const adminForm=document.getElementById("adminForm");
+const $ = id => document.getElementById(id);
 
-customerTab.onclick=()=>{
- customerTab.classList.add("active");
- adminTab.classList.remove("active");
- customerForm.classList.remove("hidden");
- adminForm.classList.add("hidden");
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+$("customerTab").onclick=()=>{
+ $("customerTab").classList.add("active");
+ $("adminTab").classList.remove("active");
+ $("customerForm").classList.remove("hidden");
+ $("adminForm").classList.add("hidden");
 };
-adminTab.onclick=()=>{
- adminTab.classList.add("active");
- customerTab.classList.remove("active");
- adminForm.classList.remove("hidden");
- customerForm.classList.add("hidden");
+
+$("adminTab").onclick=()=>{
+ $("adminTab").classList.add("active");
+ $("customerTab").classList.remove("active");
+ $("adminForm").classList.remove("hidden");
+ $("customerForm").classList.add("hidden");
 };
 
-adminForm.addEventListener("submit",async e=>{
+$("customerForm").onsubmit=e=>{
  e.preventDefault();
- const button=document.getElementById("adminButton");
- const message=document.getElementById("adminMessage");
- button.disabled=true;
- message.textContent="Signing in...";
+ $("customerMessage").textContent=
+ "Secure customer PIN authentication is not yet configured. Please contact the administrator.";
+};
+
+$("adminForm").onsubmit=async e=>{
+ e.preventDefault();
+ $("loginButton").disabled=true;
+ $("loginMessage").textContent="Signing in...";
+
  try{
-  const {data,error}=await supabaseClient.auth.signInWithPassword({
-   email:document.getElementById("email").value.trim(),
-   password:document.getElementById("password").value
+  const {data,error}=await db.auth.signInWithPassword({
+   email:$("email").value.trim(),
+   password:$("password").value
   });
   if(error)throw error;
+
   if(data.user?.app_metadata?.role!=="admin"){
-   await supabaseClient.auth.signOut();
+   await db.auth.signOut();
    throw new Error("This account does not have administrator access.");
   }
-  message.textContent="Admin login successful. Your admin dashboard is the next setup step.";
- }catch(error){
-  message.textContent=error.message||"Login failed.";
+
+  currentUser=data.user;
+  $("loginSection").classList.add("hidden");
+  $("adminDashboard").classList.remove("hidden");
+  await loadDashboard();
+
+ }catch(err){
+  $("loginMessage").textContent=err.message;
  }finally{
-  button.disabled=false;
+  $("loginButton").disabled=false;
  }
-});
-
-customerForm.addEventListener("submit",e=>{
- e.preventDefault();
- document.getElementById("customerMessage").textContent=
- "Customer PIN login is not connected yet. Secure server-side authentication must be configured before customer accounts can access their records.";
-});
-
-document.getElementById("logoutButton").onclick=async()=>{
- await supabaseClient.auth.signOut();
- document.getElementById("dashboard").classList.add("hidden");
- document.getElementById("loginSection").classList.remove("hidden");
 };
 
-// Draw the 10 empty progress circles for the dashboard layout.
-const hoursGrid=document.getElementById("hoursGrid");
-for(let i=1;i<=10;i++){
- const circle=document.createElement("div");
- circle.className="hour";
- circle.innerHTML='<span class="number">'+i+'</span><small>PAID HOUR</small>';
- hoursGrid.appendChild(circle);
+async function loadDashboard(){
+ $("customerRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
+ $("sessionRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
+
+ try{
+  const [customerResult,summaryResult,sessionResult]=await Promise.all([
+   db.from("customers").select("*").order("created_at",{ascending:false}),
+   db.from("customer_reward_summary").select("*"),
+   db.from("gaming_sessions").select("*").order("played_at",{ascending:false}).limit(100)
+  ]);
+
+  if(customerResult.error)throw customerResult.error;
+  if(summaryResult.error)throw summaryResult.error;
+  if(sessionResult.error)throw sessionResult.error;
+
+  customers=customerResult.data||[];
+  summaries=summaryResult.data||[];
+  const sessions=sessionResult.data||[];
+
+  const summaryMap=new Map(summaries.map(s=>[s.customer_id,s]));
+
+  $("totalCustomers").textContent=customers.length;
+
+  const paidMinutes=summaries.reduce((sum,s)=>sum+Number(s.paid_minutes||0),0);
+  const freeMinutes=summaries.reduce((sum,s)=>sum+Number(s.free_minutes_available||0),0);
+
+  $("totalPaid").textContent=(paidMinutes/60).toFixed(1);
+  $("totalFree").textContent=(freeMinutes/60).toFixed(1);
+
+  $("customerRows").innerHTML=customers.length?customers.map(c=>{
+   const s=summaryMap.get(c.id)||{};
+   return `<tr>
+    <td>${safe(c.full_name)}</td>
+    <td>${safe(c.mobile_number)}</td>
+    <td>${c.is_active?"Active":"Inactive"}</td>
+    <td>${(Number(s.paid_minutes||0)/60).toFixed(1)}</td>
+    <td>${(Number(s.free_minutes_available||0)/60).toFixed(1)}</td>
+   </tr>`;
+  }).join(""):"<tr><td colspan='5'>No customers added yet.</td></tr>";
+
+  $("sessionCustomer").innerHTML=
+   '<option value="">Choose customer</option>'+
+   customers.filter(c=>c.is_active).map(c=>
+    `<option value="${safe(c.id)}">${safe(c.full_name)} - ${safe(c.mobile_number)}</option>`
+   ).join("");
+
+  const customerMap=new Map(customers.map(c=>[c.id,c.full_name]));
+
+  $("sessionRows").innerHTML=sessions.length?sessions.map(s=>`
+   <tr>
+    <td>${safe(new Date(s.played_at).toLocaleString())}</td>
+    <td>${safe(customerMap.get(s.customer_id)||"Unknown")}</td>
+    <td>${safe(s.session_type)}</td>
+    <td>${safe(s.duration_minutes)} min</td>
+    <td>${safe(s.notes||"")}</td>
+   </tr>
+  `).join(""):"<tr><td colspan='5'>No gameplay sessions recorded yet.</td></tr>";
+
+ }catch(err){
+  $("customerRows").innerHTML=
+   `<tr><td colspan="5">Could not load data: ${safe(err.message)}</td></tr>`;
+  $("sessionRows").innerHTML=
+   `<tr><td colspan="5">Could not load data.</td></tr>`;
+ }
 }
+
+$("addCustomerForm").onsubmit=async e=>{
+ e.preventDefault();
+ $("addCustomerButton").disabled=true;
+ $("addCustomerMessage").textContent="Adding customer...";
+
+ try{
+  const {error}=await db.from("customers").insert({
+   full_name:$("newName").value.trim(),
+   mobile_number:$("newMobile").value.trim(),
+   is_active:true
+  });
+  if(error)throw error;
+
+  $("addCustomerForm").reset();
+  $("addCustomerMessage").textContent="Customer added successfully.";
+  await loadDashboard();
+ }catch(err){
+  $("addCustomerMessage").textContent="Error: "+err.message;
+ }finally{
+  $("addCustomerButton").disabled=false;
+ }
+};
+
+$("sessionForm").onsubmit=async e=>{
+ e.preventDefault();
+ $("sessionButton").disabled=true;
+ $("sessionMessage").textContent="Saving session...";
+
+ try{
+  const {error}=await db.from("gaming_sessions").insert({
+   customer_id:$("sessionCustomer").value,
+   session_type:$("sessionType").value,
+   duration_minutes:Number($("duration").value),
+   notes:$("notes").value.trim()||null,
+   created_by:currentUser.id
+  });
+  if(error)throw error;
+
+  $("sessionForm").reset();
+  $("sessionMessage").textContent="Gaming session recorded successfully.";
+  await loadDashboard();
+ }catch(err){
+  $("sessionMessage").textContent="Error: "+err.message;
+ }finally{
+  $("sessionButton").disabled=false;
+ }
+};
+
+$("refreshButton").onclick=loadDashboard;
+
+$("logoutButton").onclick=async()=>{
+ await db.auth.signOut();
+ currentUser=null;
+ $("adminDashboard").classList.add("hidden");
+ $("loginSection").classList.remove("hidden");
+ $("adminForm").reset();
+ $("loginMessage").textContent="";
+};
+
 </script>
 </body>
 </html>
