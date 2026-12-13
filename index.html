@@ -5,31 +5,209 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Welcome to Shantipur Gaming</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: #080b18;
-      color: white;
       font-family: Arial, sans-serif;
-      display: grid;
-      place-items: center;
-      text-align: center;
+      color: white;
+      background:
+        radial-gradient(ellipse at 15% 15%, #142b64 0, transparent 45%),
+        radial-gradient(ellipse at 90% 85%, #32104f 0, transparent 40%),
+        #070914;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
-    main {
-      padding: 35px;
-      max-width: 500px;
+    .container { width: 100%; max-width: 460px; }
+    .brand { text-align: center; margin-bottom: 25px; }
+    .logo { font-size: 45px; margin-bottom: 10px; }
+    h1 {
+      font-size: 29px;
+      letter-spacing: 2px;
+      margin: 0;
+      color: #66c7ff;
+      text-shadow: 0 0 20px #087cff;
     }
-    h1 { color: #45b8ff; }
-    p { color: #c4c9dc; line-height: 1.6; }
+    .subtitle { color: #aab4d0; margin-top: 12px; }
+    .panel {
+      background: rgba(17, 23, 45, .94);
+      border: 1px solid #304a80;
+      border-radius: 18px;
+      padding: 25px;
+      box-shadow: 0 0 35px #1255a333;
+    }
+    .tabs { display: flex; gap: 10px; margin-bottom: 24px; }
+    .tabs button {
+      flex: 1;
+      padding: 13px 8px;
+      border: 1px solid #384769;
+      background: #111a31;
+      color: #b8c6e8;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .tabs button.active {
+      background: linear-gradient(100deg,#087cff,#773cff);
+      border-color: transparent;
+      color: white;
+    }
+    h2 { font-size: 21px; margin: 0 0 8px; }
+    .hint { color: #9ca9c7; font-size: 13px; margin-bottom: 22px; }
+    label { display: block; margin: 15px 0 8px; font-size: 13px; color: #cbd6f1; }
+    input {
+      width: 100%;
+      padding: 14px;
+      background: #080e20;
+      border: 1px solid #39496b;
+      border-radius: 9px;
+      color: white;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: #43baff; }
+    .submit {
+      width: 100%;
+      margin-top: 22px;
+      padding: 15px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      background: linear-gradient(100deg,#087cff,#773cff);
+    }
+    .submit:disabled { opacity: .6; cursor: wait; }
+    .message { font-size: 13px; margin-top: 16px; line-height: 1.5; }
+    .footer { text-align: center; color: #7886a6; font-size: 12px; margin-top: 22px; }
+    .hidden { display: none; }
+    @media(max-width: 420px) {
+      h1 { font-size: 24px; }
+      .panel { padding: 20px; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>WELCOME TO SHANTIPUR GAMING</h1>
-    <p>Your gaming hours. Your rewards. Your profile.</p>
-    <p>Our customer portal is coming soon!</p>
+  <main class="container">
+    <header class="brand">
+      <div class="logo">🎮</div>
+      <h1>SHANTIPUR GAMING</h1>
+      <p class="subtitle">Your gaming hours. Your rewards. Your profile.</p>
+    </header>
+
+    <section class="panel">
+      <div class="tabs">
+        <button id="adminTab" class="active" type="button">ADMIN</button>
+        <button id="customerTab" type="button">CUSTOMER</button>
+      </div>
+
+      <form id="adminForm">
+        <h2>Admin Login</h2>
+        <p class="hint">Authorized management access only.</p>
+        <label for="email">Email address</label>
+        <input id="email" type="email" placeholder="Enter admin email" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Enter password" required>
+        <button class="submit" id="adminButton" type="submit">LOGIN AS ADMIN</button>
+        <div class="message" id="adminMessage" role="status"></div>
+      </form>
+
+      <form id="customerForm" class="hidden">
+        <h2>Customer Login</h2>
+        <p class="hint">View your gaming hours and free rewards.</p>
+        <label for="mobile">Mobile number</label>
+        <input id="mobile" type="tel" placeholder="Enter mobile number" required>
+        <label for="pin">4-digit PIN</label>
+        <input id="pin" type="password" inputmode="numeric"
+          maxlength="4" pattern="[0-9]{4}" placeholder="Enter your PIN" required>
+        <button class="submit" type="submit">CUSTOMER LOGIN</button>
+        <div class="message" id="customerMessage" role="status">
+          Customer login will be activated after secure PIN authentication is configured.
+        </div>
+      </form>
+    </section>
+
+    <footer class="footer">
+      PLAYSTATION GAMING ZONE · SHANTIPUR
+    </footer>
   </main>
+
+  <script>
+    // Replace these two values with your Supabase Project URL and Publishable key.
+    const SUPABASE_URL = "YOUR_PROJECT_URL";
+    const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+
+    const adminTab = document.getElementById("adminTab");
+    const customerTab = document.getElementById("customerTab");
+    const adminForm = document.getElementById("adminForm");
+    const customerForm = document.getElementById("customerForm");
+
+    adminTab.addEventListener("click", () => {
+      adminTab.classList.add("active");
+      customerTab.classList.remove("active");
+      adminForm.classList.remove("hidden");
+      customerForm.classList.add("hidden");
+    });
+
+    customerTab.addEventListener("click", () => {
+      customerTab.classList.add("active");
+      adminTab.classList.remove("active");
+      customerForm.classList.remove("hidden");
+      adminForm.classList.add("hidden");
+    });
+
+    adminForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const message = document.getElementById("adminMessage");
+      const button = document.getElementById("adminButton");
+      message.textContent = "";
+
+      if (!window.supabase || SUPABASE_URL === "https://yftiayfepoqmsstldpee.supabase.co/rest/v1/" ||
+          SUPABASE_KEY === "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp") {
+        message.textContent = "Supabase connection details have not been added yet.";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "SIGNING IN...";
+
+      try {
+        const client = window.supabase.createClient(
+          SUPABASE_URL, SUPABASE_KEY
+        );
+
+        const { data, error } = await client.auth.signInWithPassword({
+          email: document.getElementById("email").value.trim(),
+          password: document.getElementById("password").value
+        });
+
+        if (error) throw error;
+
+        if (data.user?.app_metadata?.role !== "admin") {
+          await client.auth.signOut();
+          throw new Error("This account does not have administrator access.");
+        }
+
+        message.textContent = "Admin login successful. Dashboard setup is the next step.";
+      } catch (error) {
+        message.textContent = error.message || "Login failed. Please try again.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "LOGIN AS ADMIN";
+      }
+    });
+
+    customerForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      document.getElementById("customerMessage").textContent =
+        "Secure customer login is not activated yet. Please check back soon.";
+    });
+  </script>
 </body>
 </html>
