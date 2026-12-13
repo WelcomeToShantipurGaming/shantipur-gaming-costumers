@@ -309,16 +309,29 @@ $("addCustomerForm").onsubmit=async e=>{
  $("addCustomerMessage").textContent="Adding customer...";
 
  try{
-  const {error}=await db.from("customers").insert({
+  const {data:customer,error}=await db.from("customers").insert({
    full_name:$("newName").value.trim(),
    mobile_number:$("newMobile").value.trim(),
    is_active:true
-  });
+  }).select("id").single();
+
   if(error)throw error;
 
+  const {data,error:pinError}=await db.functions.invoke("customer-portal",{
+   body:{
+    action:"set_pin",
+    customer_id:customer.id,
+    pin:"0000"
+   }
+  });
+
+  if(pinError)throw pinError;
+  if(!data?.success)throw new Error(data?.error||"PIN setup failed.");
+
   $("addCustomerForm").reset();
-  $("addCustomerMessage").textContent="Customer added successfully.";
+  $("addCustomerMessage").textContent="Customer added successfully. Default PIN: 0000.";
   await loadDashboard();
+
  }catch(err){
   $("addCustomerMessage").textContent="Error: "+err.message;
  }finally{
