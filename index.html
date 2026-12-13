@@ -2,212 +2,239 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome to Shantipur Gaming</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, sans-serif;
-      color: white;
-      background:
-        radial-gradient(ellipse at 15% 15%, #142b64 0, transparent 45%),
-        radial-gradient(ellipse at 90% 85%, #32104f 0, transparent 40%),
-        #070914;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .container { width: 100%; max-width: 460px; }
-    .brand { text-align: center; margin-bottom: 25px; }
-    .logo { font-size: 45px; margin-bottom: 10px; }
-    h1 {
-      font-size: 29px;
-      letter-spacing: 2px;
-      margin: 0;
-      color: #66c7ff;
-      text-shadow: 0 0 20px #087cff;
-    }
-    .subtitle { color: #aab4d0; margin-top: 12px; }
-    .panel {
-      background: rgba(17, 23, 45, .94);
-      border: 1px solid #304a80;
-      border-radius: 18px;
-      padding: 25px;
-      box-shadow: 0 0 35px #1255a333;
-    }
-    .tabs { display: flex; gap: 10px; margin-bottom: 24px; }
-    .tabs button {
-      flex: 1;
-      padding: 13px 8px;
-      border: 1px solid #384769;
-      background: #111a31;
-      color: #b8c6e8;
-      border-radius: 9px;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    .tabs button.active {
-      background: linear-gradient(100deg,#087cff,#773cff);
-      border-color: transparent;
-      color: white;
-    }
-    h2 { font-size: 21px; margin: 0 0 8px; }
-    .hint { color: #9ca9c7; font-size: 13px; margin-bottom: 22px; }
-    label { display: block; margin: 15px 0 8px; font-size: 13px; color: #cbd6f1; }
-    input {
-      width: 100%;
-      padding: 14px;
-      background: #080e20;
-      border: 1px solid #39496b;
-      border-radius: 9px;
-      color: white;
-      font-size: 15px;
-      outline: none;
-    }
-    input:focus { border-color: #43baff; }
-    .submit {
-      width: 100%;
-      margin-top: 22px;
-      padding: 15px;
-      border: 0;
-      border-radius: 9px;
-      color: white;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-      background: linear-gradient(100deg,#087cff,#773cff);
-    }
-    .submit:disabled { opacity: .6; cursor: wait; }
-    .message { font-size: 13px; margin-top: 16px; line-height: 1.5; }
-    .footer { text-align: center; color: #7886a6; font-size: 12px; margin-top: 22px; }
-    .hidden { display: none; }
-    @media(max-width: 420px) {
-      h1 { font-size: 24px; }
-      .panel { padding: 20px; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome to Shantipur Gaming Zone</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;background:
+ radial-gradient(ellipse at 15% 10%,#142b64,transparent 45%),
+ radial-gradient(ellipse at 90% 85%,#32104f,transparent 40%),#070914;
+ color:#fff;font-family:Arial,sans-serif;padding:20px
+}
+.container{width:100%;max-width:1050px;margin:auto}
+header{text-align:center;padding:20px 0 28px}
+.logo{font-size:42px}
+h1{color:#66c7ff;font-size:30px;letter-spacing:1px;text-shadow:0 0 18px #087cff}
+.subtitle{color:#aab4d0}
+.panel{
+ background:rgba(17,23,45,.95);border:1px solid #304a80;
+ border-radius:18px;padding:24px;margin-bottom:22px;
+ box-shadow:0 0 25px #1255a322
+}
+h2{margin-top:0;color:#80cfff}
+label{display:block;margin:15px 0 8px;color:#cbd6f1}
+input{
+ width:100%;padding:14px;background:#080e20;border:1px solid #39496b;
+ border-radius:9px;color:white;font-size:15px
+}
+button{
+ padding:13px 18px;border:0;border-radius:9px;color:white;
+ background:linear-gradient(100deg,#087cff,#773cff);
+ font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.5}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
+.tabs button{flex:1;background:#111a31;border:1px solid #384769}
+.tabs button.active{background:linear-gradient(100deg,#087cff,#773cff)}
+.hint,.muted{color:#9ca9c7;font-size:13px}
+.message{margin-top:15px;font-size:14px;line-height:1.5}
+.hidden{display:none!important}
+.profile-grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px
+}
+.profile-item{background:#0a1228;padding:16px;border-radius:12px;border:1px solid #293d69}
+.profile-item span{display:block;color:#8ea5ce;font-size:13px;margin-bottom:7px}
+.profile-item strong{font-size:18px}
+.hours-grid{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;
+ margin:22px 0
+}
+.hour{
+ aspect-ratio:1;border-radius:50%;border:2px solid #3a568d;
+ background:radial-gradient(circle,#17284b,#0a1021);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ color:#dceaff;box-shadow:0 0 14px #087cff22
+}
+.hour .number{font-size:25px;font-weight:bold}
+.hour small{font-size:11px;color:#9eb5df;margin-top:5px}
+.hour.completed{border-color:#25c9ff;box-shadow:0 0 15px #087cff77}
+.free-hour{
+ width:125px;height:125px;border-radius:50%;margin:20px auto;
+ border:3px solid #a16bff;background:radial-gradient(circle,#37215f,#101027);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ box-shadow:0 0 22px #873cff66
+}
+.free-hour strong{font-size:22px;color:#d7baff}
+.free-hour small{color:#c9b5ee}
+.history{width:100%;border-collapse:collapse;margin-top:15px}
+.history th,.history td{text-align:left;padding:13px 9px;border-bottom:1px solid #293754;font-size:13px}
+.history th{color:#8dcfff}
+.empty{text-align:center;color:#8998b8;padding:25px 10px}
+.top-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.footer{text-align:center;color:#7886a6;font-size:12px;padding:20px}
+@media(max-width:550px){
+ h1{font-size:23px}.panel{padding:17px}
+ .hours-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .hour .number{font-size:21px}
+ .history th,.history td{font-size:11px;padding:10px 5px}
+}
+</style>
 </head>
 <body>
-  <main class="container">
-    <header class="brand">
-      <div class="logo">🎮</div>
-      <h1>SHANTIPUR GAMING</h1>
-      <p class="subtitle">Your gaming hours. Your rewards. Your profile.</p>
-    </header>
+<main class="container">
 
-    <section class="panel">
-      <div class="tabs">
-  <button id="customerTab" class="active" type="button">CUSTOMER</button>
-  <button id="adminTab" type="button">ADMIN</button>
-        </div>
+<header>
+ <div class="logo">🎮</div>
+ <h1>WELCOME TO SHANTIPUR GAMING ZONE</h1>
+ <p class="subtitle">Your gaming hours. Your rewards. Your profile.</p>
+</header>
 
-      <form id="adminForm">
-        <h2>Admin Login</h2>
-        <p class="hint">Authorized management access only.</p>
-        <label for="email">Email address</label>
-        <input id="email" type="email" placeholder="Enter admin email" required>
-        <label for="password">Password</label>
-        <input id="password" type="password" placeholder="Enter password" required>
-        <button class="submit" id="adminButton" type="submit">LOGIN AS ADMIN</button>
-        <div class="message" id="adminMessage" role="status"></div>
-      </form>
+<section id="loginSection" class="panel">
+ <div class="tabs">
+  <button id="customerTab" class="active" type="button">CUSTOMER LOGIN</button>
+  <button id="adminTab" type="button">ADMIN LOGIN</button>
+ </div>
 
-      <form id="customerForm" class="hidden">
-        <h2>Customer Login</h2>
-        <p class="hint">View your gaming hours and free rewards.</p>
-        <label for="mobile">Mobile number</label>
-        <input id="mobile" type="tel" placeholder="Enter mobile number" required>
-        <label for="pin">4-digit PIN</label>
-        <input id="pin" type="password" inputmode="numeric"
-          maxlength="4" pattern="[0-9]{4}" placeholder="Enter your PIN" required>
-        <button class="submit" type="submit">CUSTOMER LOGIN</button>
-        <div class="message" id="customerMessage" role="status">
-          Customer login will be activated after secure PIN authentication is configured.
-        </div>
-      </form>
-    </section>
+ <form id="customerForm">
+  <h2>Customer Login</h2>
+  <p class="hint">View your gaming hours and free rewards.</p>
+  <label for="mobile">Mobile number</label>
+  <input id="mobile" type="tel" placeholder="Enter mobile number" required>
+  <label for="pin">4-digit PIN</label>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4"
+   pattern="[0-9]{4}" placeholder="Enter your PIN" required>
+  <button style="width:100%;margin-top:20px" type="submit">CUSTOMER LOGIN</button>
+  <div class="message" id="customerMessage">
+   Secure customer PIN authentication is being configured.
+  </div>
+ </form>
 
-    <footer class="footer">
-      PLAYSTATION GAMING ZONE · SHANTIPUR
-    </footer>
-  </main>
+ <form id="adminForm" class="hidden">
+  <h2>Admin Login</h2>
+  <p class="hint">Authorized management access only.</p>
+  <label for="email">Email address</label>
+  <input id="email" type="email" placeholder="Enter admin email" required>
+  <label for="password">Password</label>
+  <input id="password" type="password" placeholder="Enter password" required>
+  <button id="adminButton" style="width:100%;margin-top:20px" type="submit">LOGIN AS ADMIN</button>
+  <div class="message" id="adminMessage" role="status"></div>
+ </form>
+</section>
 
-  <script>
-    // Replace these two values with your Supabase Project URL and Publishable key.
-    const SUPABASE_URL = "https://yftiayfepoqmsstldpee.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp";
+<section id="dashboard" class="hidden">
+ <div class="panel">
+  <div class="top-actions">
+   <h2>Customer Profile</h2>
+   <button id="logoutButton" type="button">LOG OUT</button>
+  </div>
+  <div class="profile-grid">
+   <div class="profile-item"><span>Customer Name</span><strong id="customerName">Waiting for customer data</strong></div>
+   <div class="profile-item"><span>Mobile Number</span><strong id="customerMobile">—</strong></div>
+   <div class="profile-item"><span>Paid Gaming Hours</span><strong id="paidHours">0 Hours</strong></div>
+   <div class="profile-item"><span>Free Hours Available</span><strong id="freeHours">0 Hours</strong></div>
+  </div>
+ </div>
 
-    const adminTab = document.getElementById("adminTab");
-    const customerTab = document.getElementById("customerTab");
-    const adminForm = document.getElementById("adminForm");
-    const customerForm = document.getElementById("customerForm");
+ <div class="panel">
+  <h2>Paid Gaming Hours</h2>
+  <p class="hint">Every 10 paid hours earns 1 free gaming hour.</p>
+  <div class="hours-grid" id="hoursGrid"></div>
+  <h2 style="text-align:center">Your Free Hour</h2>
+  <div class="free-hour">
+   <strong id="freeCircle">0 / 1</strong>
+   <small>FREE HOUR</small>
+  </div>
+  <p class="hint" style="text-align:center">Your reward progress will appear here.</p>
+ </div>
 
-    adminTab.addEventListener("click", () => {
-      adminTab.classList.add("active");
-      customerTab.classList.remove("active");
-      adminForm.classList.remove("hidden");
-      customerForm.classList.add("hidden");
-    });
+ <div class="panel">
+  <h2>Gameplay History</h2>
+  <div style="overflow-x:auto">
+   <table class="history">
+    <thead><tr><th>Date</th><th>Session</th><th>Duration</th><th>Type</th></tr></thead>
+    <tbody id="historyBody">
+     <tr><td colspan="4" class="empty">No gameplay history available yet.</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
 
-    customerTab.addEventListener("click", () => {
-      customerTab.classList.add("active");
-      adminTab.classList.remove("active");
-      customerForm.classList.remove("hidden");
-      adminForm.classList.add("hidden");
-    });
+<footer class="footer">PLAYSTATION GAMING ZONE · SHANTIPUR</footer>
+</main>
 
-    adminForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
+<script>
+// Keep your existing Supabase project URL and publishable key.
+const SUPABASE_URL = "https://yftiayfepoqmsstldpee.supabase.co";
+const SUPABASE_KEY = "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp";
 
-      const message = document.getElementById("adminMessage");
-      const button = document.getElementById("adminButton");
-      message.textContent = "";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-      if (!window.supabase || SUPABASE_URL === "https://yftiayfepoqmsstldpee.supabase.co/rest/v1/" ||
-          SUPABASE_KEY === "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp") {
-        message.textContent = "Supabase connection details have not been added yet.";
-        return;
-      }
+const customerTab=document.getElementById("customerTab");
+const adminTab=document.getElementById("adminTab");
+const customerForm=document.getElementById("customerForm");
+const adminForm=document.getElementById("adminForm");
 
-      button.disabled = true;
-      button.textContent = "SIGNING IN...";
+customerTab.onclick=()=>{
+ customerTab.classList.add("active");
+ adminTab.classList.remove("active");
+ customerForm.classList.remove("hidden");
+ adminForm.classList.add("hidden");
+};
+adminTab.onclick=()=>{
+ adminTab.classList.add("active");
+ customerTab.classList.remove("active");
+ adminForm.classList.remove("hidden");
+ customerForm.classList.add("hidden");
+};
 
-      try {
-        const client = window.supabase.createClient(
-          SUPABASE_URL, SUPABASE_KEY
-        );
+adminForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=document.getElementById("adminButton");
+ const message=document.getElementById("adminMessage");
+ button.disabled=true;
+ message.textContent="Signing in...";
+ try{
+  const {data,error}=await supabaseClient.auth.signInWithPassword({
+   email:document.getElementById("email").value.trim(),
+   password:document.getElementById("password").value
+  });
+  if(error)throw error;
+  if(data.user?.app_metadata?.role!=="admin"){
+   await supabaseClient.auth.signOut();
+   throw new Error("This account does not have administrator access.");
+  }
+  message.textContent="Admin login successful. Your admin dashboard is the next setup step.";
+ }catch(error){
+  message.textContent=error.message||"Login failed.";
+ }finally{
+  button.disabled=false;
+ }
+});
 
-        const { data, error } = await client.auth.signInWithPassword({
-          email: document.getElementById("email").value.trim(),
-          password: document.getElementById("password").value
-        });
+customerForm.addEventListener("submit",e=>{
+ e.preventDefault();
+ document.getElementById("customerMessage").textContent=
+ "Customer PIN login is not connected yet. Secure server-side authentication must be configured before customer accounts can access their records.";
+});
 
-        if (error) throw error;
+document.getElementById("logoutButton").onclick=async()=>{
+ await supabaseClient.auth.signOut();
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginSection").classList.remove("hidden");
+};
 
-        if (data.user?.app_metadata?.role !== "admin") {
-          await client.auth.signOut();
-          throw new Error("This account does not have administrator access.");
-        }
-
-        message.textContent = "Admin login successful. Dashboard setup is the next step.";
-      } catch (error) {
-        message.textContent = error.message || "Login failed. Please try again.";
-      } finally {
-        button.disabled = false;
-        button.textContent = "LOGIN AS ADMIN";
-      }
-    });
-
-    customerForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      document.getElementById("customerMessage").textContent =
-        "Secure customer login is not activated yet. Please check back soon.";
-    });
-  </script>
+// Draw the 10 empty progress circles for the dashboard layout.
+const hoursGrid=document.getElementById("hoursGrid");
+for(let i=1;i<=10;i++){
+ const circle=document.createElement("div");
+ circle.className="hour";
+ circle.innerHTML='<span class="number">'+i+'</span><small>PAID HOUR</small>';
+ hoursGrid.appendChild(circle);
+}
+</script>
 </body>
 </html>
