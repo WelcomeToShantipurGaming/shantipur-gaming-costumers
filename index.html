@@ -165,7 +165,66 @@ th{color:#8dcfff}
 
 </section>
 
-<footer class="footer">PLAYSTATION GAMING ZONE · SHANTIPUR</footer>
+<!-- CUSTOMER DASHBOARD -->
+<section id="customerDashboard" class="hidden">
+
+ <div class="panel section-title">
+  <div>
+   <h2>Welcome to Shantipur Gaming Zone</h2>
+   <p class="muted">Your personal gaming dashboard</p>
+  </div>
+  <button id="customerLogoutButton" type="button">LOG OUT</button>
+ </div>
+
+ <div class="panel">
+  <h2>Customer Profile</h2>
+  <p>Full Name: <strong id="profileName">-</strong></p>
+  <p>Mobile Number: <strong id="profileMobile">-</strong></p>
+ </div>
+
+ <div class="panel">
+  <h2>Your Gaming Hours & Rewards</h2>
+  <div class="grid">
+   <div class="stat">
+    <span>Paid Gaming Hours</span>
+    <strong id="profilePaid">0</strong>
+   </div>
+   <div class="stat">
+    <span>Free Hours Earned</span>
+    <strong id="profileEarned">0</strong>
+   </div>
+   <div class="stat">
+    <span>Free Hours Available</span>
+    <strong id="profileAvailable">0</strong>
+   </div>
+   <div class="stat">
+    <span>Free Hours Used</span>
+    <strong id="profileUsed">0</strong>
+   </div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2>Gameplay History</h2>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Date</th>
+      <th>Type</th>
+      <th>Duration</th>
+      <th>Notes</th>
+     </tr>
+    </thead>
+    <tbody id="customerHistoryRows">
+     <tr><td colspan="4">Loading...</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+
+</section>
+ <footer class="footer">PLAYSTATION GAMING ZONE · SHANTIPUR</footer>
 </main>
 
 <script>
@@ -201,6 +260,44 @@ $("adminTab").onclick=()=>{
  $("customerForm").classList.add("hidden");
 };
 
+ let customerToken = null;
+
+async function loadCustomerDashboard(){
+ const {data,error}=await db.functions.invoke("customer-portal",{
+  body:{action:"me"},
+  headers:{
+   Authorization:"Bearer "+customerToken
+  }
+ });
+
+ if(error)throw error;
+ if(!data?.success)throw new Error(data?.error||"Could not load profile.");
+
+ const c=data.customer;
+ const s=data.summary;
+
+ $("profileName").textContent=c.full_name;
+ $("profileMobile").textContent=c.mobile_number;
+ $("profilePaid").textContent=(Number(s.paid_minutes||0)/60).toFixed(1);
+ $("profileEarned").textContent=(Number(s.free_minutes_earned||0)/60).toFixed(1);
+ $("profileAvailable").textContent=(Number(s.free_minutes_available||0)/60).toFixed(1);
+ $("profileUsed").textContent=(Number(s.free_minutes_used||0)/60).toFixed(1);
+
+ $("customerHistoryRows").innerHTML=data.history.length
+  ?data.history.map(h=>`
+   <tr>
+    <td>${safe(new Date(h.played_at).toLocaleString())}</td>
+    <td>${safe(h.session_type)}</td>
+    <td>${(Number(h.duration_minutes)/60).toFixed(2)} hr</td>
+    <td>${safe(h.notes||"")}</td>
+   </tr>
+  `).join("")
+  :"<tr><td colspan='4'>No gameplay history yet.</td></tr>";
+
+ $("loginSection").classList.add("hidden");
+ $("customerDashboard").classList.remove("hidden");
+}
+
 $("customerForm").onsubmit=async e=>{
  e.preventDefault();
 
@@ -219,20 +316,11 @@ $("customerForm").onsubmit=async e=>{
    }
   });
 
-  if(error){
-   let details=error.message;
-   try{
-    const body=await error.context.json();
-    details=body.error||JSON.stringify(body);
-   }catch(e){}
-   throw new Error(details);
-  }
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Incorrect mobile number or PIN.");
 
-  if(!data?.success){
-   throw new Error(data?.error||"Invalid mobile number or PIN.");
-  }
-
-  message.textContent="Login successful!";
+  customerToken=data.token;
+  await loadCustomerDashboard();
 
  }catch(err){
   message.textContent="Login failed: "+err.message;
@@ -241,6 +329,24 @@ $("customerForm").onsubmit=async e=>{
  }
 };
 
+$("customerLogoutButton").onclick=async()=>{
+ try{
+  if(customerToken){
+   await db.functions.invoke("customer-portal",{
+    body:{action:"logout"},
+    headers:{
+     Authorization:"Bearer "+customerToken
+    }
+   });
+  }
+ }finally{
+  customerToken=null;
+  $("customerDashboard").classList.add("hidden");
+  $("loginSection").classList.remove("hidden");
+  $("customerForm").reset();
+  $("customerMessage").textContent="";
+ }
+};
 $("adminForm").onsubmit=async e=>{
  e.preventDefault();
  $("loginButton").disabled=true;
