@@ -201,10 +201,44 @@ $("adminTab").onclick=()=>{
  $("customerForm").classList.add("hidden");
 };
 
-$("customerForm").onsubmit=e=>{
+$("customerForm").onsubmit=async e=>{
  e.preventDefault();
- $("customerMessage").textContent=
- "Secure customer PIN authentication is not yet configured. Please contact the administrator.";
+
+ const button=e.target.querySelector("button[type='submit']");
+ const message=$("customerMessage");
+
+ button.disabled=true;
+ message.textContent="Signing in...";
+
+ try{
+  const {data,error}=await db.functions.invoke("customer-portal",{
+   body:{
+    action:"login",
+    mobile:$("mobile").value.trim(),
+    pin:$("pin").value
+   }
+  });
+
+  if(error){
+   let details=error.message;
+   try{
+    const body=await error.context.json();
+    details=body.error||JSON.stringify(body);
+   }catch(e){}
+   throw new Error(details);
+  }
+
+  if(!data?.success){
+   throw new Error(data?.error||"Invalid mobile number or PIN.");
+  }
+
+  message.textContent="Login successful!";
+
+ }catch(err){
+  message.textContent="Login failed: "+err.message;
+ }finally{
+  button.disabled=false;
+ }
 };
 
 $("adminForm").onsubmit=async e=>{
