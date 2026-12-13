@@ -282,7 +282,7 @@ async function loadDashboard(){
     <td>${safe(new Date(s.played_at).toLocaleString())}</td>
     <td>${safe(customerMap.get(s.customer_id)||"Unknown")}</td>
     <td>${safe(s.session_type)}</td>
-    <td>${safe(s.duration_minutes)} min</td>
+    <td>${(Number(s.duration_minutes)/60).toFixed(2).replace(/\.?0+$/,"")} hr</td>
     <td>${safe(s.notes||"")}</td>
    </tr>
   `).join(""):"<tr><td colspan='5'>No gameplay sessions recorded yet.</td></tr>";
@@ -327,7 +327,7 @@ $("sessionForm").onsubmit=async e=>{
   const {error}=await db.from("gaming_sessions").insert({
    customer_id:$("sessionCustomer").value,
    session_type:$("sessionType").value,
-   duration_minutes:Number($("duration").value),
+   duration_minutes:Number($("duration").value) * 60,
    notes:$("notes").value.trim()||null,
    created_by:currentUser.id
   });
