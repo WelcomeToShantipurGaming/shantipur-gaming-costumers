@@ -79,98 +79,16 @@ th{color:#8dcfff}
 <!-- ADMIN DASHBOARD -->
 <section id="adminDashboard" class="hidden">
 
- <div class="panel section-title">
-  <div>
-   <h2>Admin Dashboard</h2>
-   <p class="muted">Shantipur Gaming Zone Management</p>
+ <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+ <details style="position:relative;">
+  <summary style="cursor:pointer; list-style:none; font-size:28px; background:#111a35; border:1px solid #345080; border-radius:50%; width:46px; height:46px; display:flex; align-items:center; justify-content:center;">
+   👤
+  </summary>
+  <div style="position:absolute; right:0; top:52px; z-index:10; background:#111a35; border:1px solid #345080; border-radius:10px; padding:12px;">
+   <button id="customerLogoutButton" type="button">LOG OUT</button>
   </div>
-  <button id="logoutButton" type="button">LOG OUT</button>
- </div>
-
- <div class="panel">
-  <h2>Dashboard Overview</h2>
-  <div class="grid">
-   <div class="stat"><span>Total Customers</span><strong id="totalCustomers">0</strong></div>
-   <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
-   <div class="stat"><span>Free Hours Available</span><strong id="totalFree">0</strong></div>
-  </div>
- </div>
-
- <div class="panel">
-  <h2>Add New Customer</h2>
-  <form id="addCustomerForm">
-   <label>Customer Full Name</label>
-   <input id="newName" required placeholder="Enter full name">
-   <label>Mobile Number</label>
-   <input id="newMobile" required type="tel" placeholder="Enter mobile number">
-   <button id="addCustomerButton" type="submit">ADD CUSTOMER</button>
-   <p id="addCustomerMessage" class="message"></p>
-  </form>
- </div>
-
- <div class="panel">
-  <h2>Customer Default PIN</h2>
-  <p>Set PIN 0000 for all active customers.</p>
-  <button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button>
-  <p id="defaultPinMessage" class="message"></p>
- </div>
- 
- <div class="panel">  
-  <h2>Record Gaming Session</h2>
-  <form id="sessionForm">
-   <label>Select Customer</label>
-   <select id="sessionCustomer" required>
-    <option value="">Choose customer</option>
-   </select>
-
-   <label>Session Type</label>
-   <select id="sessionType" required>
-    <option value="paid">Paid Gaming</option>
-    <option value="free">Free Gaming</option>
-   </select>
-
-   <label>Duration (hours)</label>
-   <input id="duration" type="number" min="0.25" step="0.25" required placeholder="Example: 1">
-
-   <label>Notes (optional)</label>
-   <input id="notes" placeholder="Optional notes">
-
-   <button id="sessionButton" type="submit">SAVE GAMING SESSION</button>
-   <p id="sessionMessage" class="message"></p>
-  </form>
- </div>
-
- <div class="panel">
-  <div class="section-title">
-   <h2>Manage Customers</h2>
-   <button id="refreshButton" type="button">REFRESH DATA</button>
-  </div>
-  <div class="table-wrap">
-   <table>
-    <thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th></tr></thead>
-    <tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody>
-   </table>
-  </div>
- </div>
-
- <div class="panel">
-  <h2>Gameplay History</h2>
-  <div class="table-wrap">
-   <table>
-    <thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead>
-    <tbody id="sessionRows"><tr><td colspan="5">Loading...</td></tr></tbody>
-   </table>
-  </div>
- </div>
-
-</section>
-
-<!-- CUSTOMER DASHBOARD -->
-<section id="customerDashboard" class="hidden">
-
- <div class="panel section-title">
-  <div>
-   <h2>Welcome to Shantipur Gaming Zone</h2>
+ </details>
+</div>
    <p class="muted">Your personal gaming dashboard</p>
   </div>
   <button id="customerLogoutButton" type="button">LOG OUT</button>
