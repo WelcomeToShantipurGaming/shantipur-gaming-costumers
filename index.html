@@ -384,9 +384,14 @@ $("customerRows").onclick=async e=>{
   });
 
   if(error){
-    alert("PIN setup failed: "+error.message);
-    return;
-  }
+  let details=error.message;
+  try{
+    const body=await error.context.json();
+    details=body.error||JSON.stringify(body);
+  }catch(e){}
+  alert("PIN setup failed: "+details);
+  return;
+}
 
   if(!data?.success){
     alert("PIN setup failed: "+(data?.error||"Unknown error"));
