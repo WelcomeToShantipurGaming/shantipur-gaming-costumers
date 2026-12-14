@@ -34,6 +34,8 @@ th{color:#8dcfff}
 .muted{color:#9ca9c7;font-size:13px}
 .footer{text-align:center;color:#7886a6;font-size:12px;padding:25px}
 .section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.customer-logout-wrap{display:flex;justify-content:center;padding:12px 0 28px}
+.customer-logout-wrap button{min-width:160px;padding:14px 28px;border-radius:999px;background:linear-gradient(100deg,#087cff,#773cff);box-shadow:0 0 18px #087cff88,0 0 28px #773cff55}
 @media(max-width:500px){h1{font-size:22px}.panel{padding:16px}}
 </style>
 </head>
@@ -168,14 +170,6 @@ th{color:#8dcfff}
 <!-- CUSTOMER DASHBOARD -->
 <section id="customerDashboard" class="hidden">
 
- <div class="panel section-title">
-  <div>
-   <h2>Welcome to Shantipur Gaming Zone</h2>
-   <p class="muted">Your personal gaming dashboard</p>
-  </div>
-  <button id="customerLogoutButton" type="button">LOG OUT</button>
- </div>
-
  <div class="panel">
   <h2>Customer Profile</h2>
   <p>Full Name: <strong id="profileName">-</strong></p>
@@ -221,6 +215,10 @@ th{color:#8dcfff}
     </tbody>
    </table>
   </div>
+ </div>
+
+ <div class="customer-logout-wrap">
+  <button id="customerLogoutButton" type="button">LOG OUT</button>
  </div>
 
 </section>
