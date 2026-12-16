@@ -388,7 +388,7 @@ th{color:#8dcfff}
  <div id="freeHoursOwnedModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="freeHoursOwnedTitle">
   <div class="free-owned-dialog">
    <div class="section-title"><div><h2 id="freeHoursOwnedTitle" style="margin:0">Free Hours Owned</h2><p class="muted" style="margin:7px 0 0">Customers who still have free hours remaining</p></div><button id="closeFreeHoursOwned" type="button">CLOSE ✕</button></div>
-   <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Customer Name</th><th>Mobile</th><th>Free Hours Left</th></tr></thead><tbody id="freeHoursOwnedRows"><tr><td colspan="3">Loading...</td></tr></tbody></table></div>
+   <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Customer Name</th><th>Mobile</th><th>Free Hours Left</th><th>Action</th></tr></thead><tbody id="freeHoursOwnedRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
   </div>
  </div>
  <div id="adminProfileModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="adminProfileTitle">
@@ -655,7 +655,7 @@ async function loadDashboard(){
   $("customerRows").innerHTML=customers.length?customers.map(c=>{const s=summaryMap.get(c.id)||{};return `<tr><td>${safe(c.full_name)}</td><td>${safe(c.mobile_number)}</td><td>${c.is_active?"Active":"Inactive"}</td><td>${(Number(s.lifetime_paid_minutes||0)/60).toFixed(1)}</td><td><strong class="free-hours-balance">${(Number(s.free_minutes_available||0)/60).toFixed(1)} hrs</strong></td><td><button type="button" data-action="viewprofile" data-id="${safe(c.id)}">VIEW PROFILE</button> <button type="button" data-action="edit" data-id="${safe(c.id)}">Edit</button></td></tr>`;}).join(""):"<tr><td colspan='6'>No customers added yet.</td></tr>";
   $("totalCustomersRows").innerHTML=$("customerRows").innerHTML;
   const customersWithFreeHours=customers.map(c=>({customer:c,minutes:Number((summaryMap.get(c.id)||{}).free_minutes_available||0)})).filter(item=>item.minutes>0).sort((a,b)=>b.minutes-a.minutes);
-  $("freeHoursOwnedRows").innerHTML=customersWithFreeHours.length?customersWithFreeHours.map(item=>`<tr><td>${safe(item.customer.full_name)}</td><td>${safe(item.customer.mobile_number)}</td><td><strong class="free-hours-balance">${(item.minutes/60).toFixed(1)} hrs</strong></td></tr>`).join(""):"<tr><td colspan='3'>No customers currently have free hours remaining.</td></tr>";
+  $("freeHoursOwnedRows").innerHTML=customersWithFreeHours.length?customersWithFreeHours.map(item=>`<tr><td>${safe(item.customer.full_name)}</td><td>${safe(item.customer.mobile_number)}</td><td><strong class="free-hours-balance">${(item.minutes/60).toFixed(1)} hrs</strong></td><td><button type="button" data-action="viewprofile" data-id="${safe(item.customer.id)}">VIEW PROFILE</button></td></tr>`).join(""):"<tr><td colspan='4'>No customers currently have free hours remaining.</td></tr>";
   const activeCustomers=customers.filter(c=>c.is_active);
   $("sessionCustomer").innerHTML='<option value="">Choose customer</option>'+activeCustomers.map(c=>`<option value="${safe(c.id)}">${safe(c.full_name)} - ${safe(c.mobile_number)}</option>`).join("");
   $("sessionCustomerSuggestions").innerHTML=activeCustomers.map(c=>`<option value="${safe(c.full_name)} - ${safe(c.mobile_number)}"></option>`).join("");
@@ -752,6 +752,7 @@ if(customer.profile_photo_url){
  };
 $("customerRows").onclick=handleCustomerRowAction;
 $("totalCustomersRows").onclick=handleCustomerRowAction;
+$("freeHoursOwnedRows").onclick=handleCustomerRowAction;
 
 $("defaultPinButton").onclick=async()=>{
  if(!confirm("Set PIN 0000 for ALL active customers?"))return;
