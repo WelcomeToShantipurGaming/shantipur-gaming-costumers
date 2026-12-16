@@ -712,6 +712,17 @@ function closeTotalCustomers(){$("totalCustomersModal").classList.add("hidden");
 $("totalCustomersCard").onclick=openTotalCustomers;
 $("totalCustomersCard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openTotalCustomers();}};
 $("closeTotalCustomers").onclick=closeTotalCustomers;
+ $("refreshTotalCustomers").onclick=async()=>{
+  const button=$("refreshTotalCustomers");
+  button.disabled=true;
+  button.textContent="LOADING...";
+  try {
+    await loadDashboard();
+  } finally {
+    button.disabled=false;
+    button.textContent="↻ REFRESH";
+  }
+};
 $("totalCustomersModal").onclick=e=>{if(e.target===$("totalCustomersModal"))closeTotalCustomers();};
 function openFreeHoursOwned(){$("freeHoursOwnedModal").classList.remove("hidden");}
 function closeFreeHoursOwned(){$("freeHoursOwnedModal").classList.add("hidden");}
