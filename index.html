@@ -210,6 +210,39 @@ th{color:#8dcfff}
 #adminDashboard tbody tr:hover td{background:rgba(53,144,255,.12)}
 #adminDashboard td button{padding:9px 11px;font-size:11px}
 #adminDashboard #totalFreeCard{cursor:pointer;transition:transform .18s,box-shadow .18s}#adminDashboard #totalFreeCard:hover,#adminDashboard #totalFreeCard:focus{transform:translateY(-2px);box-shadow:0 0 22px rgba(66,245,174,.2);outline:2px solid rgba(66,245,174,.55);outline-offset:2px}#freeHoursOwnedModal{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}#freeHoursOwnedModal.hidden{display:none!important}#freeHoursOwnedModal .free-owned-dialog{width:min(680px,100%);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#111d3b,#0a1024 70%,#21143a);border:1px solid rgba(83,202,255,.65);border-radius:16px;padding:22px;box-shadow:0 0 38px rgba(50,146,255,.22),0 20px 70px #000b}#adminDashboard .free-hours-balance{display:inline-block;min-width:72px;padding:7px 10px;border-radius:8px;background:rgba(27,190,126,.16);border:1px solid rgba(66,245,174,.5);color:#72ffc1;font-size:14px;font-weight:800;text-align:center;text-shadow:0 0 10px rgba(66,245,174,.28);white-space:nowrap}
+
+ 
+/* TOTAL CUSTOMERS POPUP FIX */
+#totalCustomersCard {
+  cursor: pointer;
+}
+
+#totalCustomersModal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10002 !important;
+  background: rgba(0,0,0,.85) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+#totalCustomersModal.hidden {
+  display: none !important;
+}
+
+#totalCustomersModal .free-owned-dialog {
+  width: min(1100px,100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: linear-gradient(145deg,#111d3b,#0a1024 70%,#21143a);
+  border: 1px solid rgba(83,202,255,.72);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 0 42px rgba(50,146,255,.25),0 20px 70px #000b;
+}
+
 #adminDashboard #adminProfileModal .profile-dialog{
  background:linear-gradient(145deg,#111d3b,#0a1024 70%,#21143a);
  border:1px solid rgba(83,202,255,.65);box-shadow:0 0 38px rgba(50,146,255,.22),0 20px 70px #000b;
