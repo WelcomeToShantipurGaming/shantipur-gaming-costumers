@@ -33,6 +33,15 @@ th{color:#8dcfff}
 .muted{color:#9ca9c7;font-size:13px}
 .footer{text-align:center;color:#7886a6;font-size:12px;padding:25px}
 .section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#adminProfileModal{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#adminProfileModal.hidden{display:none!important}
+#adminProfileModal .profile-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;background:#11172d;border:1px solid #4386d8;border-radius:16px;padding:22px;box-shadow:0 20px 70px #000b}
+#adminProfileModal .profile-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#adminProfileModal .admin-profile-photo{width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #79d9ff;background:#0b1329}
+#adminProfileModal .profile-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+#adminProfileModal .profile-stat{background:#0a1228;border:1px solid #293d69;border-radius:10px;padding:13px}
+#adminProfileModal .profile-stat span{display:block;color:#9ca9c7;font-size:12px;margin-bottom:7px}
+#adminProfileModal .profile-stat strong{color:#80cfff;font-size:20px}
 
 /* Customer dashboard visual redesign only */
 #customerDashboard{padding-bottom:28px}
@@ -197,7 +206,7 @@ th{color:#8dcfff}
    </div>
   </div>
   <div id="manageCustomersContent" class="hidden">
-   <div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th></tr></thead><tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+   <div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th><th>Actions</th></tr></thead><tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
   </div>
  </div>
  <div class="panel">
@@ -210,6 +219,24 @@ th{color:#8dcfff}
   </div>
  </div>
  <div class="panel"><h2>Customer Default PIN</h2><p>Set PIN 0000 for all active customers.</p><button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button><p id="defaultPinMessage" class="message"></p></div>
+ <div id="adminProfileModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="adminProfileTitle">
+  <div class="profile-dialog">
+   <div class="section-title"><h2 id="adminProfileTitle" style="margin:0">Customer Profile</h2><button id="closeAdminProfile" type="button">CLOSE ✕</button></div>
+   <div class="profile-top" style="margin-top:18px">
+    <img id="adminProfilePhoto" class="admin-profile-photo hidden" alt="Customer profile photo">
+    <div><h2 id="adminProfileName" style="margin:0 0 8px">-</h2><p class="muted" style="margin:0">Mobile: <strong id="adminProfileMobile">-</strong></p><p class="muted" style="margin:7px 0 0">Status: <strong id="adminProfileStatus">-</strong></p></div>
+   </div>
+   <div class="profile-stats">
+    <div class="profile-stat"><span>Lifetime Paid Hours</span><strong id="adminProfilePaid">0</strong></div>
+    <div class="profile-stat"><span>Free Hours Available</span><strong id="adminProfileFreeAvailable">0</strong></div>
+    <div class="profile-stat"><span>Free Hours Used</span><strong id="adminProfileFreeUsed">0</strong></div>
+   </div>
+   <h2>Gameplay History</h2>
+   <p id="adminProfileHistoryMessage" class="muted">Loading history...</p>
+   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="adminProfileHistoryRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+   <p class="muted">Read-only view. Customer information and profile cannot be changed here.</p>
+  </div>
+ </div>
 </section>
 
 <section id="customerDashboard" class="hidden">
@@ -439,7 +466,7 @@ $("adminForm").onsubmit=async e=>{
 };
 
 async function loadDashboard(){
- $("customerRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";$("sessionRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
+ $("customerRows").innerHTML="<tr><td colspan='6'>Loading...</td></tr>";$("sessionRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
  try{
   const [customerResult,summaryResult,sessionResult]=await Promise.all([
    db.from("customers").select("*").order("created_at",{ascending:false}),
@@ -452,7 +479,7 @@ async function loadDashboard(){
   $("totalCustomers").textContent=customers.length;
   $("totalPaid").textContent=(summaries.reduce((sum,s)=>sum+Number(s.lifetime_paid_minutes||0),0)/60).toFixed(1);
   $("totalFree").textContent=(summaries.reduce((sum,s)=>sum+Number(s.free_minutes_available||0),0)/60).toFixed(1);
-  $("customerRows").innerHTML=customers.length?customers.map(c=>{const s=summaryMap.get(c.id)||{};return `<tr><td>${safe(c.full_name)}</td><td>${safe(c.mobile_number)}</td><td>${c.is_active?"Active":"Inactive"}</td><td>${(Number(s.lifetime_paid_minutes||0)/60).toFixed(1)}</td><td>${(Number(s.free_minutes_available||0)/60).toFixed(1)}</td><td><button type="button" data-action="edit" data-id="${safe(c.id)}">Edit</button> <button type="button" data-action="setpin" data-id="${safe(c.id)}">Set PIN</button> ${c.is_active?`<button type="button" data-action="deactivate" data-id="${safe(c.id)}">Deactivate</button>`:`<button type="button" data-action="reactivate" data-id="${safe(c.id)}">Reactivate</button>`}</td></tr>`;}).join(""):"<tr><td colspan='6'>No customers added yet.</td></tr>";
+  $("customerRows").innerHTML=customers.length?customers.map(c=>{const s=summaryMap.get(c.id)||{};return `<tr><td>${safe(c.full_name)}</td><td>${safe(c.mobile_number)}</td><td>${c.is_active?"Active":"Inactive"}</td><td>${(Number(s.lifetime_paid_minutes||0)/60).toFixed(1)}</td><td>${(Number(s.free_minutes_available||0)/60).toFixed(1)}</td><td><button type="button" data-action="viewprofile" data-id="${safe(c.id)}">VIEW PROFILE</button> <button type="button" data-action="edit" data-id="${safe(c.id)}">Edit</button> <button type="button" data-action="setpin" data-id="${safe(c.id)}">Set PIN</button> ${c.is_active?`<button type="button" data-action="deactivate" data-id="${safe(c.id)}">Deactivate</button>`:`<button type="button" data-action="reactivate" data-id="${safe(c.id)}">Reactivate</button>`}</td></tr>`;}).join(""):"<tr><td colspan='6'>No customers added yet.</td></tr>";
   const activeCustomers=customers.filter(c=>c.is_active);
   $("sessionCustomer").innerHTML='<option value="">Choose customer</option>'+activeCustomers.map(c=>`<option value="${safe(c.id)}">${safe(c.full_name)} - ${safe(c.mobile_number)}</option>`).join("");
   $("sessionCustomerSuggestions").innerHTML=activeCustomers.map(c=>`<option value="${safe(c.full_name)} - ${safe(c.mobile_number)}"></option>`).join("");
@@ -460,7 +487,7 @@ async function loadDashboard(){
   if(currentSearch)resolveSessionCustomer(currentSearch);
   const customerMap=new Map(customers.map(c=>[c.id,c.full_name]));
   $("sessionRows").innerHTML=sessions.length?sessions.map(s=>`<tr><td>${safe(new Date(s.played_at).toLocaleString())}</td><td>${safe(customerMap.get(s.customer_id)||"Unknown")}</td><td>${safe(s.session_type)}</td><td>${(Number(s.duration_minutes)/60).toFixed(2).replace(/\.?0+$/,"")} hr</td><td>${safe(s.notes||"")}</td></tr>`).join(""):"<tr><td colspan='5'>No gameplay sessions recorded yet.</td></tr>";
- }catch(err){$("customerRows").innerHTML=`<tr><td colspan="5">Could not load data: ${safe(err.message)}</td></tr>`;$("sessionRows").innerHTML="<tr><td colspan='5'>Could not load data.</td></tr>";}
+ }catch(err){$("customerRows").innerHTML=`<tr><td colspan="6">Could not load data: ${safe(err.message)}</td></tr>`;$("sessionRows").innerHTML="<tr><td colspan='5'>Could not load data.</td></tr>";}
 }
 
 $("addCustomerForm").onsubmit=async e=>{
@@ -500,6 +527,28 @@ $("sessionForm").onsubmit=async e=>{
 $("customerRows").onclick=async e=>{
  const button=e.target.closest("button[data-action]");if(!button)return;
  const id=button.dataset.id,customer=customers.find(c=>c.id===id);if(!customer)return;
+ if(button.dataset.action==="viewprofile"){
+  const summary=summaries.find(item=>item.customer_id===id)||{};
+  $("adminProfileName").textContent=customer.full_name||"-";
+  $("adminProfileMobile").textContent=customer.mobile_number||"-";
+  $("adminProfileStatus").textContent=customer.is_active?"Active":"Inactive";
+  $("adminProfilePaid").textContent=(Number(summary.lifetime_paid_minutes||0)/60).toFixed(1);
+  $("adminProfileFreeAvailable").textContent=(Number(summary.free_minutes_available||0)/60).toFixed(1);
+  $("adminProfileFreeUsed").textContent=(Number(summary.free_minutes_used||0)/60).toFixed(1);
+  const photo=$("adminProfilePhoto");
+  if(customer.profile_photo_url){photo.src=customer.profile_photo_url;photo.classList.remove("hidden");}else{photo.removeAttribute("src");photo.classList.add("hidden");}
+  $("adminProfileModal").classList.remove("hidden");
+  $("adminProfileHistoryMessage").textContent="Loading gameplay history...";
+  $("adminProfileHistoryRows").innerHTML="<tr><td colspan='4'>Loading...</td></tr>";
+  try{
+   const {data,error}=await db.from("gaming_sessions").select("played_at,session_type,duration_minutes,notes").eq("customer_id",id).order("played_at",{ascending:false}).limit(50);
+   if(error)throw error;
+   const history=data||[];
+   $("adminProfileHistoryMessage").textContent=history.length?"Showing the latest "+history.length+" sessions.":"No gameplay history found.";
+   $("adminProfileHistoryRows").innerHTML=history.length?history.map(item=>`<tr><td>${safe(new Date(item.played_at).toLocaleString())}</td><td>${safe(item.session_type)}</td><td>${(Number(item.duration_minutes||0)/60).toFixed(2).replace(/\.?0+$/,'')} hr</td><td>${safe(item.notes||"")}</td></tr>`).join(""):"<tr><td colspan='4'>No gameplay history yet.</td></tr>";
+  }catch(error){$("adminProfileHistoryMessage").textContent="Could not load gameplay history: "+error.message;$("adminProfileHistoryRows").innerHTML="<tr><td colspan='4'>History unavailable.</td></tr>";}
+  return;
+ }
  if(button.dataset.action==="setpin"){
   const pin=prompt("Set a 4-digit PIN for "+customer.full_name+":");if(pin===null)return;
   if(!/^\d{4}$/.test(pin)){alert("PIN must contain exactly 4 digits.");return;}
@@ -539,6 +588,10 @@ $("defaultPinButton").onclick=async()=>{
  }catch(err){message.textContent="Error: "+err.message;alert(message.textContent);}finally{button.disabled=false;}
 };
 $("refreshButton").onclick=loadDashboard;
+function closeAdminProfile(){$("adminProfileModal").classList.add("hidden");$("adminProfilePhoto").removeAttribute("src");}
+$("closeAdminProfile").onclick=closeAdminProfile;
+$("adminProfileModal").onclick=e=>{if(e.target===$("adminProfileModal"))closeAdminProfile();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("adminProfileModal").classList.contains("hidden"))closeAdminProfile();});
 $("logoutButton").onclick=async()=>{await db.auth.signOut();currentUser=null;$("adminDashboard").classList.add("hidden");$("loginSection").classList.remove("hidden");$("adminForm").reset();$("loginMessage").textContent="";};
 
 window.addEventListener("DOMContentLoaded",async()=>{
