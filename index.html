@@ -259,7 +259,7 @@ th{color:#8dcfff}
 <section id="adminDashboard" class="hidden">
  <div class="panel section-title"><div><h2>Admin Dashboard</h2><p class="muted">Shantipur Gaming Zone Management</p></div><button id="logoutButton" type="button">LOG OUT</button></div>
  <div class="panel"><h2>Dashboard Overview</h2><div class="grid">
-  <div class="stat"><span>Total Customers</span><strong id="totalCustomers">0</strong></div>
+  <div class="stat" id="totalCustomersCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="totalCustomersModal" title="Click to manage customers"><span>Total Customers</span><strong id="totalCustomers">0</strong><div class="muted" style="margin-top:8px">Click to manage customers ↗</div></div>
   <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
   <div class="stat" id="totalFreeCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="freeHoursOwnedModal" title="Click to view customers with free hours remaining"><span>Free Hours Available</span><strong id="totalFree">0</strong><div class="muted" style="margin-top:8px">Click to view customer details ↗</div></div>
  </div></div>
@@ -301,6 +301,12 @@ th{color:#8dcfff}
   </div>
  </div>
  <div class="panel"><h2>Customer Default PIN</h2><p>Set PIN 0000 for all active customers.</p><button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button><p id="defaultPinMessage" class="message"></p></div>
+ <div id="totalCustomersModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="totalCustomersModalTitle">
+  <div class="free-owned-dialog">
+   <div class="section-title"><div><h2 id="totalCustomersModalTitle" style="margin:0">Manage Customers</h2><p class="muted" style="margin:7px 0 0">View profiles or edit customer details</p></div><button id="closeTotalCustomers" type="button">CLOSE ✕</button></div>
+   <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>FREE HOURS LEFT</th><th>Actions</th></tr></thead><tbody id="totalCustomersRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
+  </div>
+ </div>
  <div id="freeHoursOwnedModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="freeHoursOwnedTitle">
   <div class="free-owned-dialog">
    <div class="section-title"><div><h2 id="freeHoursOwnedTitle" style="margin:0">Free Hours Owned</h2><p class="muted" style="margin:7px 0 0">Customers who still have free hours remaining</p></div><button id="closeFreeHoursOwned" type="button">CLOSE ✕</button></div>
@@ -568,6 +574,7 @@ async function loadDashboard(){
   $("totalPaid").textContent=(summaries.reduce((sum,s)=>sum+Number(s.lifetime_paid_minutes||0),0)/60).toFixed(1);
   $("totalFree").textContent=(summaries.reduce((sum,s)=>sum+Number(s.free_minutes_available||0),0)/60).toFixed(1);
   $("customerRows").innerHTML=customers.length?customers.map(c=>{const s=summaryMap.get(c.id)||{};return `<tr><td>${safe(c.full_name)}</td><td>${safe(c.mobile_number)}</td><td>${c.is_active?"Active":"Inactive"}</td><td>${(Number(s.lifetime_paid_minutes||0)/60).toFixed(1)}</td><td><strong class="free-hours-balance">${(Number(s.free_minutes_available||0)/60).toFixed(1)} hrs</strong></td><td><button type="button" data-action="viewprofile" data-id="${safe(c.id)}">VIEW PROFILE</button> <button type="button" data-action="edit" data-id="${safe(c.id)}">Edit</button></td></tr>`;}).join(""):"<tr><td colspan='6'>No customers added yet.</td></tr>";
+  $("totalCustomersRows").innerHTML=$("customerRows").innerHTML;
   const customersWithFreeHours=customers.map(c=>({customer:c,minutes:Number((summaryMap.get(c.id)||{}).free_minutes_available||0)})).filter(item=>item.minutes>0).sort((a,b)=>b.minutes-a.minutes);
   $("freeHoursOwnedRows").innerHTML=customersWithFreeHours.length?customersWithFreeHours.map(item=>`<tr><td>${safe(item.customer.full_name)}</td><td>${safe(item.customer.mobile_number)}</td><td><strong class="free-hours-balance">${(item.minutes/60).toFixed(1)} hrs</strong></td></tr>`).join(""):"<tr><td colspan='3'>No customers currently have free hours remaining.</td></tr>";
   const activeCustomers=customers.filter(c=>c.is_active);
@@ -614,7 +621,7 @@ $("sessionForm").onsubmit=async e=>{
  }catch(err){$("sessionMessage").textContent="Error: "+err.message;}finally{$("sessionButton").disabled=false;}
 };
 
-$("customerRows").onclick=async e=>{
+const handleCustomerRowAction=async e=>{
  const button=e.target.closest("button[data-action]");if(!button)return;
  const id=button.dataset.id,customer=customers.find(c=>c.id===id);if(!customer)return;
  if(button.dataset.action==="viewprofile"){
@@ -646,7 +653,9 @@ $("customerRows").onclick=async e=>{
   const {error}=await db.from("customers").update({full_name:name.trim(),mobile_number:mobile.trim()}).eq("id",id);
   if(error){alert("Error: "+error.message);return;}alert("Customer updated successfully.");await loadDashboard();
  }
-};
+ };
+$("customerRows").onclick=handleCustomerRowAction;
+$("totalCustomersRows").onclick=handleCustomerRowAction;
 
 $("defaultPinButton").onclick=async()=>{
  if(!confirm("Set PIN 0000 for ALL active customers?"))return;
@@ -658,13 +667,19 @@ $("defaultPinButton").onclick=async()=>{
   message.textContent="Success! PIN 0000 set for "+data.count+" active customers.";alert(message.textContent);
  }catch(err){message.textContent="Error: "+err.message;alert(message.textContent);}finally{button.disabled=false;}
 };
+function openTotalCustomers(){$("totalCustomersModal").classList.remove("hidden");}
+function closeTotalCustomers(){$("totalCustomersModal").classList.add("hidden");}
+$("totalCustomersCard").onclick=openTotalCustomers;
+$("totalCustomersCard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openTotalCustomers();}};
+$("closeTotalCustomers").onclick=closeTotalCustomers;
+$("totalCustomersModal").onclick=e=>{if(e.target===$("totalCustomersModal"))closeTotalCustomers();};
 function openFreeHoursOwned(){$("freeHoursOwnedModal").classList.remove("hidden");}
 function closeFreeHoursOwned(){$("freeHoursOwnedModal").classList.add("hidden");}
 $("totalFreeCard").onclick=openFreeHoursOwned;
 $("totalFreeCard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openFreeHoursOwned();}};
 $("closeFreeHoursOwned").onclick=closeFreeHoursOwned;
 $("freeHoursOwnedModal").onclick=e=>{if(e.target===$("freeHoursOwnedModal"))closeFreeHoursOwned();};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFreeHoursOwned();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeFreeHoursOwned();closeTotalCustomers();}});
 $("refreshButton").onclick=loadDashboard;
 function closeAdminProfile(){$("adminProfileModal").classList.add("hidden");$("adminProfilePhoto").removeAttribute("src");}
 $("closeAdminProfile").onclick=closeAdminProfile;
@@ -680,37 +695,6 @@ window.addEventListener("DOMContentLoaded",async()=>{
  const savedCustomerToken=sessionStorage.getItem("customerToken");
  if(savedCustomerToken){customerToken=savedCustomerToken;try{await loadCustomerDashboard();}catch(err){customerToken=null;sessionStorage.removeItem("customerToken");console.error("Customer session restoration failed:",err);}}
 });
-/* FIX: TOTAL CUSTOMERS POPUP */
-#totalCustomersCard {
-  cursor: pointer;
-}
-
-#totalCustomersModal {
-  position: fixed;
-  inset: 0;
-  z-index: 10002;
-  background: rgba(0,0,0,.82);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-
-#totalCustomersModal.hidden {
-  display: none !important;
-}
-
-#totalCustomersModal .free-owned-dialog {
-  width: min(1100px,100%);
-  max-height: 90vh;
-  overflow: auto;
-  background: linear-gradient(145deg,#111d3b,#0a1024 70%,#21143a);
-  border: 1px solid rgba(83,202,255,.72);
-  border-radius: 16px;
-  padding: 22px;
-  box-shadow: 0 0 42px rgba(50,146,255,.25),0 20px 70px #000b;
-}
-
 </script>
 </body>
 </html>
