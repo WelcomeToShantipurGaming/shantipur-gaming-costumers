@@ -432,28 +432,7 @@ th{color:#8dcfff}
 </section>
 
 <section id="customerDashboard" class="hidden">
- <div class="panel" id="customerProfilePanel">
-  <div class="section-heading"><span class="dot"></span><button id="customerProfileToggle" type="button" aria-expanded="true" aria-controls="customerProfileContent" style="background:transparent;border:0;color:inherit;padding:0;margin:0;font:inherit;cursor:pointer"><h2 style="margin:0">Customer Profile <span id="customerProfileChevron" aria-hidden="true">▾</span></h2></button></div>
-  <div id="customerProfileContent">
-  <div class="profile-photo-row">
-   <img id="profilePhoto" class="profile-photo hidden" alt="Customer profile photo">
-   <div>
-    <p style="margin:0 0 8px">Add your profile selfie or photo.</p>
-    <div class="photo-actions">
-     <button id="takeSelfieButton" type="button">📷 TAKE SELFIE</button>
-     <button id="choosePhotoButton" type="button">🖼️ CHOOSE PHOTO</button>
-    </div>
-    <input id="selfieInput" class="photo-file-input" type="file" accept="image/*" capture="user">
-    <input id="photoInput" class="photo-file-input" type="file" accept="image/*">
-    <p id="photoMessage" class="message" aria-live="polite"></p>
-   </div>
-  </div>
-  <div class="profile-details">
-   <p>Full Name: <strong id="profileName">-</strong></p>
-   <p>Mobile Number: <strong id="profileMobile">-</strong></p>
-  </div>
-  </div>
- </div>
+
 
  <div class="panel">
   <div class="membership-card">
@@ -502,6 +481,28 @@ th{color:#8dcfff}
   <div class="section-heading"><span class="dot"></span><h2 style="margin:0">Gaming History</h2></div>
   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="customerHistoryRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
  </div>
+ <div class="panel" id="customerProfilePanel">
+  <div class="section-heading"><span class="dot"></span><button id="customerProfileToggle" type="button" aria-expanded="true" aria-controls="customerProfileContent" style="background:transparent;border:0;color:inherit;padding:0;margin:0;font:inherit;cursor:pointer"><h2 style="margin:0">Customer Profile <span id="customerProfileChevron" aria-hidden="true">▾</span></h2></button></div>
+  <div id="customerProfileContent">
+  <div class="profile-photo-row">
+   <img id="profilePhoto" class="profile-photo hidden" alt="Customer profile photo">
+   <div>
+    <p style="margin:0 0 8px">Add your profile selfie or photo.</p>
+    <div class="photo-actions">
+     <button id="choosePhotoButton" type="button">🖼️ CHOOSE PHOTO</button>
+    </div>
+    <input id="photoInput" class="photo-file-input" type="file" accept="image/*">
+    <button id="removePhotoButton" type="button" class="hidden" style="margin-top:12px;background:#b91c1c;color:#fff">🗑️ REMOVE PROFILE PHOTO</button>
+    <p id="photoMessage" class="message" aria-live="polite"></p>
+   </div>
+  </div>
+  <div class="profile-details">
+   <p>Full Name: <strong id="profileName">-</strong></p>
+   <p>Mobile Number: <strong id="profileMobile">-</strong></p>
+  </div>
+  </div>
+ </div>
+
  <div class="customer-logout-area">
   <button id="customerLogoutButton" type="button">LOG OUT</button>
  </div>
@@ -587,10 +588,12 @@ function displayCustomerPhoto(url){
  if(url){
   profilePhoto.src=url;cardPhoto.src=url;
   profilePhoto.classList.remove("hidden");cardPhoto.classList.remove("hidden");
+  $("removePhotoButton").classList.remove("hidden");
   setCustomerProfileCollapsed(true);
  }else{
   profilePhoto.removeAttribute("src");cardPhoto.removeAttribute("src");
   profilePhoto.classList.add("hidden");cardPhoto.classList.add("hidden");
+  $("removePhotoButton").classList.add("hidden");
   setCustomerProfileCollapsed(false);
  }
 }
@@ -619,11 +622,10 @@ async function loadCustomerDashboard(){
  $("loginSection").classList.add("hidden");$("customerDashboard").classList.remove("hidden");armCustomerBackButton();
 }
 
-$("takeSelfieButton").onclick=()=>$("selfieInput").click();
 $("choosePhotoButton").onclick=()=>$("photoInput").click();
 async function uploadCustomerPhoto(file){
  if(!file)return;
- const message=$("photoMessage"),buttons=[$("takeSelfieButton"),$("choosePhotoButton")];
+ const message=$("photoMessage"),buttons=[$("choosePhotoButton"),$("removePhotoButton")];
  if(!file.type.startsWith("image/")){message.textContent="Please choose an image file.";return;}
  if(file.size>10*1024*1024){message.textContent="Please choose a photo smaller than 10 MB.";return;}
  buttons.forEach(button=>button.disabled=true);message.textContent="Preparing your photo...";
@@ -651,10 +653,26 @@ async function uploadCustomerPhoto(file){
    message.textContent="Your profile photo has been updated successfully.";
   }finally{URL.revokeObjectURL(objectUrl);}
  }catch(error){message.textContent="Photo upload failed: "+(error.message||"Please try again.");}
- finally{buttons.forEach(button=>button.disabled=false);$("selfieInput").value="";$("photoInput").value="";}
+ finally{buttons.forEach(button=>button.disabled=false);$("photoInput").value="";}
 }
-$("selfieInput").onchange=e=>uploadCustomerPhoto(e.target.files?.[0]);
 $("photoInput").onchange=e=>uploadCustomerPhoto(e.target.files?.[0]);
+
+$("removePhotoButton").onclick=async()=>{
+ const button=$("removePhotoButton"),message=$("photoMessage");
+ if(!confirm("Remove your profile photo?"))return;
+ button.disabled=true;message.textContent="Removing your profile photo...";
+ try{
+  const {data,error}=await db.functions.invoke("customer-portal",{
+   body:{action:"remove_photo"},
+   headers:{Authorization:"Bearer "+customerToken}
+  });
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Could not remove profile photo.");
+  displayCustomerPhoto(null);
+  message.textContent="Your profile photo has been removed.";
+ }catch(error){message.textContent="Could not remove photo: "+(error.message||"Please try again.");}
+ finally{button.disabled=false;}
+};
 
 $("customerForm").onsubmit=async e=>{
  e.preventDefault();const button=e.target.querySelector("button[type='submit']"),message=$("customerMessage");
