@@ -553,6 +553,28 @@ $("customerTab").onclick=()=>{$("customerTab").classList.add("active");$("adminT
 $("adminTab").onclick=()=>{$("adminTab").classList.add("active");$("customerTab").classList.remove("active");$("adminForm").classList.remove("hidden");$("customerForm").classList.add("hidden");};
 
 let customerToken = null;
+let customerBackExitArmed = false;
+let customerBackExitTimer = null;
+let allowCustomerBackExit = false;
+function armCustomerBackButton(){
+ if(customerBackExitArmed)return;
+ customerBackExitArmed=true;
+ history.pushState({customerDashboard:true},"",location.href);
+}
+window.addEventListener("popstate",()=>{
+ if(allowCustomerBackExit){allowCustomerBackExit=false;return;}
+ if($("customerDashboard").classList.contains("hidden"))return;
+ if(customerBackExitTimer){
+  clearTimeout(customerBackExitTimer);
+  customerBackExitTimer=null;
+  customerBackExitArmed=false;
+  allowCustomerBackExit=true;
+  history.back();
+  return;
+ }
+ history.pushState({customerDashboard:true},"",location.href);
+ customerBackExitTimer=setTimeout(()=>{customerBackExitTimer=null;},2000);
+});
 function setCustomerProfileCollapsed(collapsed){
  const content=$("customerProfileContent"),toggle=$("customerProfileToggle");
  content.classList.toggle("hidden",collapsed);
@@ -594,7 +616,7 @@ async function loadCustomerDashboard(){
  $("profileAvailable").textContent=(Number(s.free_minutes_available||0)/60).toFixed(1);
  $("profileUsed").textContent=(Number(s.free_minutes_used||0)/60).toFixed(1);
  $("customerHistoryRows").innerHTML=data.history.length?data.history.map(h=>`<tr><td>${safe(new Date(h.played_at).toLocaleString())}</td><td>${safe(h.session_type)}</td><td>${(Number(h.duration_minutes)/60).toFixed(2)} hr</td><td>${safe(h.notes||"")}</td></tr>`).join(""):"<tr><td colspan='4'>No gameplay history yet.</td></tr>";
- $("loginSection").classList.add("hidden");$("customerDashboard").classList.remove("hidden");
+ $("loginSection").classList.add("hidden");$("customerDashboard").classList.remove("hidden");armCustomerBackButton();
 }
 
 $("takeSelfieButton").onclick=()=>$("selfieInput").click();
@@ -640,12 +662,12 @@ $("customerForm").onsubmit=async e=>{
  try{
   const {data,error}=await db.functions.invoke("customer-portal",{body:{action:"login",mobile:$("mobile").value.trim(),pin:$("pin").value}});
   if(error)throw error;if(!data?.success)throw new Error(data?.error||"Incorrect mobile number or PIN.");
-  customerToken=data.token;sessionStorage.setItem("customerToken",customerToken);await loadCustomerDashboard();
+  customerToken=data.token;localStorage.setItem("customerToken",customerToken);await loadCustomerDashboard();
  }catch(err){message.textContent="Login failed: "+err.message;}finally{button.disabled=false;}
 };
 $("customerLogoutButton").onclick=async()=>{
  try{if(customerToken)await db.functions.invoke("customer-portal",{body:{action:"logout"},headers:{Authorization:"Bearer "+customerToken}});}
- finally{customerToken=null;$("customerDashboard").classList.add("hidden");$("loginSection").classList.remove("hidden");$("customerForm").reset();$("customerMessage").textContent="";}
+ finally{customerToken=null;localStorage.removeItem("customerToken");customerBackExitArmed=false;if(customerBackExitTimer){clearTimeout(customerBackExitTimer);customerBackExitTimer=null;}$("customerDashboard").classList.add("hidden");$("loginSection").classList.remove("hidden");$("customerForm").reset();$("customerMessage").textContent="";}
 };
 
 $("adminForm").onsubmit=async e=>{
@@ -820,8 +842,8 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const {data:{session}}=await db.auth.getSession();
   if(session?.user){const {data,error}=await db.auth.getUser();if(!error&&data.user?.app_metadata?.role==="admin"){currentUser=data.user;$("loginSection").classList.add("hidden");$("adminDashboard").classList.remove("hidden");await loadDashboard();}}
  }catch(err){console.error("Session restoration failed:",err);}
- const savedCustomerToken=sessionStorage.getItem("customerToken");
- if(savedCustomerToken){customerToken=savedCustomerToken;try{await loadCustomerDashboard();}catch(err){customerToken=null;sessionStorage.removeItem("customerToken");console.error("Customer session restoration failed:",err);}}
+ const savedCustomerToken=localStorage.getItem("customerToken");
+ if(savedCustomerToken){customerToken=savedCustomerToken;try{await loadCustomerDashboard();}catch(err){customerToken=null;localStorage.removeItem("customerToken");console.error("Customer session restoration failed:",err);}}
 });
 </script>
 </body>
