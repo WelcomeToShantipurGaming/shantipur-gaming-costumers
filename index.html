@@ -336,7 +336,14 @@ th{color:#8dcfff}
  <div class="panel"><h2>Customer Default PIN</h2><p>Set PIN 0000 for all active customers.</p><button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button><p id="defaultPinMessage" class="message"></p></div>
  <div id="totalCustomersModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="totalCustomersModalTitle">
   <div class="free-owned-dialog">
-   <div class="section-title"><div><h2 id="totalCustomersModalTitle" style="margin:0">Manage Customers</h2><p class="muted" style="margin:7px 0 0">View profiles or edit customer details</p></div><button id="closeTotalCustomers" type="button">CLOSE ✕</button></div>
+   <div class="section-title"><div><h2 id="totalCustomersModalTitle" style="margin:0">Manage Customers</h2><p class="muted" style="margin:7px 0 0">View profiles or edit customer details</p>
+</div>
+<div style="display:flex;gap:10px;align-items:center">
+  <button id="refreshTotalCustomers" type="button">↻ REFRESH</button>
+  <button id="closeTotalCustomers" type="button">CLOSE ✕</button>
+</div>
+</div>
+
    <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>FREE HOURS LEFT</th><th>Actions</th></tr></thead><tbody id="totalCustomersRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
   </div>
  </div>
