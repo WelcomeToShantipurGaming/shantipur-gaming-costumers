@@ -647,6 +647,7 @@ async function loadDashboard(){
   ]);
   if(customerResult.error)throw customerResult.error;if(summaryResult.error)throw summaryResult.error;if(sessionResult.error)throw sessionResult.error;
   customers=customerResult.data||[];summaries=summaryResult.data||[];const sessions=sessionResult.data||[];
+  console.log("Customer photo data:", customers.map(c=>({name:c.full_name,photo:c.profile_photo_url})));
   const summaryMap=new Map(summaries.map(s=>[s.customer_id,s]));
   $("totalCustomers").textContent=customers.length;
   $("totalPaid").textContent=(summaries.reduce((sum,s)=>sum+Number(s.lifetime_paid_minutes||0),0)/60).toFixed(1);
