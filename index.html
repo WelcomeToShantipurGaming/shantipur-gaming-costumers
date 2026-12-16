@@ -243,10 +243,48 @@ th{color:#8dcfff}
   box-shadow: 0 0 42px rgba(50,146,255,.25),0 20px 70px #000b;
 }
 
+
 #adminDashboard #adminProfileModal .profile-dialog{
- background:linear-gradient(145deg,#111d3b,#0a1024 70%,#21143a);
- border:1px solid rgba(83,202,255,.65);box-shadow:0 0 38px rgba(50,146,255,.22),0 20px 70px #000b;
+ background:
+   radial-gradient(ellipse at top left,rgba(0,225,255,.16),transparent 45%),
+   radial-gradient(ellipse at bottom right,rgba(190,55,255,.2),transparent 45%),
+   linear-gradient(145deg,#101b38,#090d20 65%,#211039);
+ border:1px solid rgba(83,202,255,.85);
+ border-radius:20px;
+ box-shadow:
+   0 0 15px rgba(0,225,255,.25),
+   0 0 38px rgba(140,60,255,.25),
+   0 20px 70px #000b;
 }
+
+#adminDashboard #adminProfileModal .profile-top{
+ background:linear-gradient(110deg,rgba(0,210,255,.12),rgba(170,65,255,.12));
+ border:1px solid rgba(83,202,255,.3);
+ border-radius:16px;
+ padding:18px;
+}
+
+#adminDashboard #adminProfileModal .admin-profile-photo{
+ box-shadow:0 0 18px rgba(0,220,255,.65),0 0 35px rgba(160,70,255,.35);
+}
+
+#adminDashboard #adminProfileModal .profile-stat{
+ background:linear-gradient(145deg,#14264a,#17112f);
+ border:1px solid rgba(90,190,255,.4);
+ box-shadow:0 0 12px rgba(70,130,255,.12);
+ transition:transform .2s,box-shadow .2s;
+}
+
+#adminDashboard #adminProfileModal .profile-stat:hover{
+ transform:translateY(-3px);
+ box-shadow:0 0 20px rgba(0,220,255,.25);
+}
+
+#adminDashboard #adminProfileModal .profile-stat strong{
+ color:#65e5ff;
+ text-shadow:0 0 12px rgba(0,220,255,.35);
+}
+
 #adminDashboard .message{color:#8fe8ff}
 @media(max-width:600px){
  #adminDashboard{padding-top:2px}
