@@ -104,6 +104,7 @@ th{color:#8dcfff}
 #customerDashboard .hour-orbs{display:grid;grid-template-columns:repeat(5, minmax(42px,1fr));gap:12px;max-width:430px;margin:0 auto 16px}
 #customerDashboard .hour-orb{width:clamp(42px,6vw,66px);aspect-ratio:1;border-radius:50%;border:3px solid #315477;background:radial-gradient(circle at 35% 30%,#172d4d,#071020 72%);display:flex;align-items:center;justify-content:center;color:#496b91;font-size:25px;margin:auto;box-shadow:inset 0 0 12px rgba(0,0,0,.6);transition:all .25s}
 #customerDashboard .hour-orb.filled{color:#fff;border-color:#20d9ff;background:radial-gradient(circle at 35% 25%,#9cf4ff,#087fff 52%,#052c83);box-shadow:0 0 10px #12bfff,0 0 25px rgba(0,174,255,.65),inset 0 0 12px rgba(255,255,255,.5)}
+#customerDashboard .hour-orb.half-filled{color:#fff;border-color:#20d9ff;background:conic-gradient(from -90deg,#087fff 0deg 180deg,#071020 180deg 360deg);box-shadow:0 0 8px #12bfff,0 0 18px rgba(0,174,255,.5),inset 0 0 8px rgba(255,255,255,.25)}
 #customerDashboard .free-orb-wrap{display:flex;justify-content:center;align-items:center;min-height:150px}
 #customerDashboard .free-orb{width:112px;height:112px;border-radius:50%;border:4px solid #76551a;background:radial-gradient(circle at 35% 25%,#38250c,#120d12 70%);display:flex;align-items:center;justify-content:center;color:#8a6b2b;font-size:48px;box-shadow:inset 0 0 18px rgba(0,0,0,.6)}
 #customerDashboard .free-orb.filled{color:#fff;border-color:#ffcf32;background:radial-gradient(circle at 35% 25%,#fff0a3,#ff9f00 55%,#8b3900);box-shadow:0 0 12px #ffbf24,0 0 30px rgba(255,166,0,.55),inset 0 0 12px rgba(255,255,255,.55)}
@@ -306,7 +307,6 @@ th{color:#8dcfff}
 .social-youtube{background:#ff0033;font-size:12px}
 @media(max-width:480px){.social-links{gap:8px}.social-links a{padding:8px 10px;font-size:12px}}
 </style>
-<link rel="manifest" href="./manifest.json">
 </head>
 <body>
 <main class="container">
@@ -610,8 +610,13 @@ async function loadCustomerDashboard(){
  displayCustomerPhoto(c.profile_photo_url||null);
  const paidMinutes=Number(s.paid_minutes||0),availableMinutes=Number(s.free_minutes_available||0);
  const paidHours=paidMinutes/60,availableHours=availableMinutes/60;
- const paidCircles=Math.min(10,Math.floor(paidMinutes/60));
- document.querySelectorAll("#paidHourOrbs .hour-orb").forEach((orb,index)=>orb.classList.toggle("filled",index<paidCircles));
+ document.querySelectorAll("#paidHourOrbs .hour-orb").forEach((orb,index)=>{
+  const minutesIntoThisHour=paidMinutes-(index*60);
+  const isFull=minutesIntoThisHour>=60;
+  const isHalf=minutesIntoThisHour>=30 && minutesIntoThisHour<60;
+  orb.classList.toggle("filled",isFull);
+  orb.classList.toggle("half-filled",isHalf);
+ });
  $("paidHourCount").textContent=paidHours.toFixed(1)+" / 10";
  const freeAvailable=availableMinutes>0;
  $("freeHourOrb").classList.toggle("filled",freeAvailable);
