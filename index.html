@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="manifest" href="./manifest.json">
 <title>Shantipur Gaming Zone</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -189,10 +188,27 @@ th{color:#8dcfff}
   <label>Notes (optional)</label><input id="notes" placeholder="Optional notes">
   <button id="sessionButton" type="submit">SAVE GAMING SESSION</button><p id="sessionMessage" class="message"></p>
  </form></div>
- <div class="panel"><div class="section-title"><h2>Manage Customers</h2><button id="refreshButton" type="button">REFRESH DATA</button></div>
-  <div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th></tr></thead><tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+ <div class="panel">
+  <div class="section-title">
+   <h2 style="margin:0">Manage Customers</h2>
+   <div class="actions">
+    <button id="manageCustomersToggle" type="button" aria-expanded="false" aria-controls="manageCustomersContent">SHOW DETAILS ▸</button>
+    <button id="refreshButton" type="button">REFRESH DATA</button>
+   </div>
+  </div>
+  <div id="manageCustomersContent" class="hidden">
+   <div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th></tr></thead><tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+  </div>
  </div>
- <div class="panel"><h2>Gameplay History</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="sessionRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div></div>
+ <div class="panel">
+  <div class="section-title">
+   <h2 style="margin:0">Gameplay History</h2>
+   <button id="gameplayHistoryToggle" type="button" aria-expanded="false" aria-controls="gameplayHistoryContent">SHOW DETAILS ▸</button>
+  </div>
+  <div id="gameplayHistoryContent" class="hidden">
+   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="sessionRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+  </div>
+ </div>
  <div class="panel"><h2>Customer Default PIN</h2><p>Set PIN 0000 for all active customers.</p><button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button><p id="defaultPinMessage" class="message"></p></div>
 </section>
 
@@ -280,6 +296,20 @@ const SUPABASE_KEY = "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null, customers = [], summaries = [];
 const $ = id => document.getElementById(id);
+function setAdminSectionCollapsed(contentId,buttonId,collapsed){
+ const content=$(contentId),button=$(buttonId);
+ content.classList.toggle("hidden",collapsed);
+ button.setAttribute("aria-expanded",String(!collapsed));
+ button.textContent=collapsed?"SHOW DETAILS ▸":"HIDE DETAILS ▾";
+}
+$("manageCustomersToggle").addEventListener("click",()=>setAdminSectionCollapsed(
+ "manageCustomersContent","manageCustomersToggle",
+ !$("manageCustomersContent").classList.contains("hidden")
+));
+$("gameplayHistoryToggle").addEventListener("click",()=>setAdminSectionCollapsed(
+ "gameplayHistoryContent","gameplayHistoryToggle",
+ !$("gameplayHistoryContent").classList.contains("hidden")
+));
 function safe(value){return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function normalizePhone(value){return String(value??"").replace(/\D/g,"").replace(/^977(?=9\d{9}$)/,"9");}
 function resolveSessionCustomer(value){
@@ -519,14 +549,6 @@ window.addEventListener("DOMContentLoaded",async()=>{
  const savedCustomerToken=sessionStorage.getItem("customerToken");
  if(savedCustomerToken){customerToken=savedCustomerToken;try{await loadCustomerDashboard();}catch(err){customerToken=null;sessionStorage.removeItem("customerToken");console.error("Customer session restoration failed:",err);}}
 });
-</script>
- <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .catch(error => console.error("Service Worker error:", error));
-  });
-}
 </script>
 </body>
 </html>
