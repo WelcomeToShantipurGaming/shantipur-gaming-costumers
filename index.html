@@ -135,6 +135,14 @@ th{color:#8dcfff}
  #customerDashboard .membership-card{min-height:175px;padding:20px}
 }
 
+/* Admin dashboard overview interactions */
+.admin-stat-click{cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+.admin-stat-click:hover{transform:translateY(-3px);border-color:#65cfff;box-shadow:0 0 18px #168bff44}
+.admin-stat-click:focus-visible{outline:2px solid #80cfff;outline-offset:3px}
+.admin-detail-modal{position:fixed;inset:0;z-index:1000;background:#020617dd;display:flex;align-items:center;justify-content:center;padding:18px}
+.admin-detail-card{width:min(900px,100%);max-height:85vh;overflow:auto;background:#11172d;border:1px solid #4b75b8;border-radius:16px;padding:20px;box-shadow:0 20px 70px #0009}
+.admin-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-20px;background:#11172d;padding:4px 0 12px;z-index:1}
+.admin-toggle-button{min-width:145px}
 /* Additional admin PIN login and account management */
 .admin-pin-dots{font-size:30px;letter-spacing:12px;text-align:center;padding:15px 8px;color:#7dd3fc;font-weight:800;min-height:62px}
 .admin-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:340px;margin:0 auto 14px}
@@ -169,8 +177,7 @@ th{color:#8dcfff}
   <p id="customerMessage" class="message">Secure customer login will be activated after backend setup.</p>
  </form>
  <div id="adminPinPanel" class="hidden">
-  <h2>Admin Login</h2><p class="muted">Enter your registered mobile number and 4-digit PIN.</p>
-  <label for="adminMobile">Mobile number</label><input id="adminMobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="Admin mobile number">
+  <h2>Admin PIN Login</h2><p class="muted">Enter your personal 4-digit PIN. Login starts automatically.</p>
   <div class="admin-pin-dots" id="adminPinDots" aria-label="Four-digit PIN">○ ○ ○ ○</div>
   <div class="admin-keypad" id="adminKeypad">
    <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
@@ -178,8 +185,7 @@ th{color:#8dcfff}
    <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
    <button type="button" data-action="clear">CLEAR</button><button type="button" data-digit="0">0</button><button type="button" data-action="backspace">⌫</button>
   </div>
-  <button id="adminPinLoginButton" type="button">LOGIN WITH PIN</button>
-  <p id="adminPinMessage" class="message" aria-live="polite"></p>
+  <p id="adminPinMessage" class="message" aria-live="polite">Enter your 4-digit PIN to continue.</p>
   <button id="showMainAdminLogin" class="secondary-button" type="button">MAIN ADMIN LOGIN</button>
  </div>
  <form id="adminForm" class="hidden">
@@ -207,9 +213,9 @@ th{color:#8dcfff}
   <button id="refreshAdminAccounts" type="button" class="secondary-button">REFRESH ADMIN LIST</button>
  </section>
  <div class="panel"><h2>Dashboard Overview</h2><div class="grid">
-  <div class="stat"><span>Total Customers</span><strong id="totalCustomers">0</strong></div>
+  <button class="stat admin-stat-click" id="totalCustomersCard" type="button" aria-label="View all customer details" style="text-align:left"><span>Total Customers · CLICK TO VIEW</span><strong id="totalCustomers">0</strong></button>
   <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
-  <div class="stat"><span>Free Hours Available</span><strong id="totalFree">0</strong></div>
+  <button class="stat admin-stat-click" id="totalFreeCard" type="button" aria-label="View customers with free hours available" style="text-align:left"><span>Free Hours Available · CLICK TO VIEW</span><strong id="totalFree">0</strong></button>
  </div></div>
  <div class="panel"><h2>Add New Customer</h2><form id="addCustomerForm">
   <label>Customer Full Name</label><input id="newName" required placeholder="Enter full name">
@@ -224,10 +230,11 @@ th{color:#8dcfff}
   <label>Notes (optional)</label><input id="notes" placeholder="Optional notes">
   <button id="sessionButton" type="submit">SAVE GAMING SESSION</button><p id="sessionMessage" class="message"></p>
  </form></div>
- <div class="panel"><div class="section-title"><h2>Manage Customers</h2><button id="refreshButton" type="button">REFRESH DATA</button></div>
-  <div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th></tr></thead><tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+ <div class="panel"><div class="section-title"><h2>Manage Customers</h2><div class="actions"><button id="manageCustomersToggle" class="admin-toggle-button" type="button" aria-expanded="true" aria-controls="manageCustomersContent">HIDE DETAILS ▾</button><button id="refreshButton" type="button">REFRESH DATA</button></div></div>
+  <div id="manageCustomersContent"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Available</th><th>Actions</th></tr></thead><tbody id="customerRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div></div>
  </div>
- <div class="panel"><h2>Gameplay History</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="sessionRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div></div>
+ <div class="panel"><div class="section-title"><h2>Gameplay History</h2><button id="gameplayHistoryToggle" class="admin-toggle-button" type="button" aria-expanded="true" aria-controls="gameplayHistoryContent">HIDE DETAILS ▾</button></div><div id="gameplayHistoryContent"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="sessionRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div></div></div>
+ <div id="adminDetailsModal" class="admin-detail-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminDetailsTitle"><div class="admin-detail-card"><div class="admin-detail-head"><h2 id="adminDetailsTitle">Customer Details</h2><button id="closeAdminDetails" type="button">CLOSE ✕</button></div><p id="adminDetailsSubtitle" class="muted"></p><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>Free Hours Available</th></tr></thead><tbody id="adminDetailsRows"></tbody></table></div></div></div>
 </section>
 
 <section id="customerDashboard" class="hidden">
@@ -314,10 +321,11 @@ const SUPABASE_KEY = "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null, customers = [], summaries = [];
 const MAIN_ADMIN_USER_ID = "80ea9e07-a81c-422e-8c35-0e96f7e9bf8e";
-let adminPinValue = "";
+let adminPinValue = "", adminPinBusy = false;
 const $ = id => document.getElementById(id);
 function setAdminPinDots(){ $("adminPinDots").textContent = Array.from({length:4},(_,i)=>i<adminPinValue.length?"●":"○").join("   "); }
-function showPinLogin(){ $("adminForm").classList.add("hidden"); $("adminPinPanel").classList.remove("hidden"); adminPinValue="";setAdminPinDots();$("adminPinMessage").textContent=""; }
+function setAdminKeypadDisabled(disabled){ document.querySelectorAll("#adminKeypad button").forEach(button=>button.disabled=disabled); }
+function showPinLogin(){ $("adminForm").classList.add("hidden"); $("adminPinPanel").classList.remove("hidden"); adminPinValue="";adminPinBusy=false;setAdminKeypadDisabled(false);setAdminPinDots();$("adminPinMessage").textContent="Enter your 4-digit PIN to continue."; }
 function showMainAdminLogin(){ $("adminPinPanel").classList.add("hidden"); $("adminForm").classList.remove("hidden"); $("loginMessage").textContent=""; }
 async function invokePortal(body){
  const {data,error}=await db.functions.invoke("customer-portal",{body});
@@ -337,19 +345,25 @@ $("customerTab").onclick=()=>{$("customerTab").classList.add("active");$("adminT
 $("adminTab").onclick=()=>{$("adminTab").classList.add("active");$("customerTab").classList.remove("active");$("customerForm").classList.add("hidden");showPinLogin();};
 $("showMainAdminLogin").onclick=showMainAdminLogin;
 $("backToPinLogin").onclick=showPinLogin;
-$("adminKeypad").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.digit!==undefined&&adminPinValue.length<4)adminPinValue+=b.dataset.digit;else if(b.dataset.action==="backspace")adminPinValue=adminPinValue.slice(0,-1);else if(b.dataset.action==="clear")adminPinValue="";setAdminPinDots();};
-$("adminPinLoginButton").onclick=async()=>{
- const mobile=$("adminMobile").value.trim(),message=$("adminPinMessage");
- if(!mobile||adminPinValue.length!==4){message.textContent="Enter your mobile number and all 4 PIN digits.";return;}
- const button=$("adminPinLoginButton");button.disabled=true;message.textContent="Verifying admin PIN...";
+async function submitAdminPinLogin(){
+ if(adminPinBusy||adminPinValue.length!==4)return;
+ adminPinBusy=true;setAdminKeypadDisabled(true);const message=$("adminPinMessage");message.textContent="Verifying PIN...";
  try{
-  const result=await invokePortal({action:"admin_pin_login",mobile,pin:adminPinValue,device_info:navigator.userAgent});
+  const result=await invokePortal({action:"admin_pin_login",pin:adminPinValue,device_info:navigator.userAgent});
   const {data,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
   if(error)throw error;
   if(!data.user||data.user.app_metadata?.role!=="admin"){await db.auth.signOut();throw new Error("This account does not have administrator access.");}
   await enterAdminDashboard(data.user);
- }catch(err){message.textContent=err.message||"Admin login failed.";adminPinValue="";setAdminPinDots();}
- finally{button.disabled=false;}
+ }catch(err){
+  message.textContent=err.message||"Admin login failed. Please try again.";
+  adminPinValue="";setAdminPinDots();adminPinBusy=false;setAdminKeypadDisabled(false);
+ }
+}
+$("adminKeypad").onclick=e=>{
+ const b=e.target.closest("button");if(!b||adminPinBusy)return;
+ if(b.dataset.digit!==undefined&&adminPinValue.length<4){adminPinValue+=b.dataset.digit;setAdminPinDots();if(adminPinValue.length===4)submitAdminPinLogin();}
+ else if(b.dataset.action==="backspace"){adminPinValue=adminPinValue.slice(0,-1);setAdminPinDots();$("adminPinMessage").textContent="";}
+ else if(b.dataset.action==="clear"){adminPinValue="";setAdminPinDots();$("adminPinMessage").textContent="";}
 };
 
 let customerToken = null;
@@ -487,6 +501,24 @@ $("adminAccountRows").onclick=async e=>{
 };
 $("refreshAdminAccounts").onclick=loadAdminAccounts;
 
+function setAdminSectionExpanded(contentId,buttonId,expanded,label){
+ const content=$(contentId),button=$(buttonId);content.classList.toggle("hidden",!expanded);button.setAttribute("aria-expanded",String(expanded));button.textContent=expanded?"HIDE DETAILS ▾":"SHOW DETAILS ▸";
+}
+$("manageCustomersToggle").onclick=()=>setAdminSectionExpanded("manageCustomersContent","manageCustomersToggle",$("manageCustomersContent").classList.contains("hidden"));
+$("gameplayHistoryToggle").onclick=()=>setAdminSectionExpanded("gameplayHistoryContent","gameplayHistoryToggle",$("gameplayHistoryContent").classList.contains("hidden"));
+function openAdminCustomerDetails(freeOnly=false){
+ const summaryMap=new Map(summaries.map(s=>[s.customer_id,s]));
+ const rows=customers.filter(c=>!freeOnly||Number(summaryMap.get(c.id)?.free_minutes_available||0)>0);
+ $("adminDetailsTitle").textContent=freeOnly?"Customers With Free Hours Available":"All Customer Details";
+ $("adminDetailsSubtitle").textContent=freeOnly?rows.length+" customer(s) currently have free hours remaining.":rows.length+" customer(s) in the customer list.";
+ $("adminDetailsRows").innerHTML=rows.length?rows.map(c=>{const r=summaryMap.get(c.id)||{};return `<tr><td>${safe(c.full_name)}</td><td>${safe(c.mobile_number)}</td><td>${c.is_active?"Active":"Inactive"}</td><td>${(Number(r.lifetime_paid_minutes||0)/60).toFixed(1)}</td><td>${(Number(r.free_minutes_available||0)/60).toFixed(1)}</td></tr>`;}).join(""):`<tr><td colspan="5">${freeOnly?"No customers currently have free hours available.":"No customers have been added yet."}</td></tr>`;
+ $("adminDetailsModal").classList.remove("hidden");
+}
+$("totalCustomersCard").onclick=()=>openAdminCustomerDetails(false);
+$("totalFreeCard").onclick=()=>openAdminCustomerDetails(true);
+$("closeAdminDetails").onclick=()=>$("adminDetailsModal").classList.add("hidden");
+$("adminDetailsModal").onclick=e=>{if(e.target.id==="adminDetailsModal")$("adminDetailsModal").classList.add("hidden");};
+
 async function loadDashboard(){
  $("customerRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";$("sessionRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
  try{
@@ -584,6 +616,7 @@ $("defaultPinButton").onclick=async()=>{
 $("refreshButton").onclick=loadDashboard;
 $("logoutButton").onclick=async()=>{try{await db.functions.invoke("customer-portal",{body:{action:"admin_logout"}});}catch(err){console.error("Admin logout log failed:",err);}await db.auth.signOut();currentUser=null;$("adminDashboard").classList.add("hidden");$("loginSection").classList.remove("hidden");$("adminForm").reset();showPinLogin();$("loginMessage").textContent="";};
 
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("adminDetailsModal")?.classList.add("hidden");});
 window.addEventListener("DOMContentLoaded",async()=>{
  try{
   const {data:{session}}=await db.auth.getSession();
