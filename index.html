@@ -1,119 +1,884 @@
-﻿$ErrorActionPreference = "Stop"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shantipur Gaming Zone</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;color:white;font-family:Arial,sans-serif;background:radial-gradient(ellipse at 15% 10%,#142b64,transparent 45%),radial-gradient(ellipse at 90% 85%,#32104f,transparent 40%),#070914}
+.container{max-width:1100px;margin:auto}
+header{text-align:center;padding:20px 0}
+h1{font-size:28px;color:#66c7ff;text-shadow:0 0 18px #087cff}
+h2{color:#80cfff}
+.panel{background:#11172df2;border:1px solid #304a80;border-radius:16px;padding:22px;margin:20px 0;box-shadow:0 0 25px #1255a322}
+.tabs,.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{background:linear-gradient(100deg,#087cff,#773cff);border:0;color:white;padding:12px 17px;border-radius:8px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.tabs button{flex:1;background:#111a31;border:1px solid #384769}
+.tabs button.active{background:linear-gradient(100deg,#087cff,#773cff)}
+input,select{width:100%;padding:13px;background:#080e20;border:1px solid #39496b;border-radius:8px;color:white;margin:8px 0 15px}
+label{color:#cbd6f1;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat{background:#0a1228;border:1px solid #293d69;border-radius:12px;padding:20px}
+.stat span{display:block;color:#9ca9c7;font-size:13px;margin-bottom:10px}
+.stat strong{font-size:25px;color:#80cfff}
+.hidden{display:none!important}
+.message{font-size:13px;line-height:1.5;margin-top:12px;color:#a9c9ff}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #293754;font-size:13px}
+th{color:#8dcfff}
+.table-wrap{overflow-x:auto}
+.muted{color:#9ca9c7;font-size:13px}
+.footer{text-align:center;color:#7886a6;font-size:12px;padding:25px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#adminProfileModal{position:fixed;inset:0;z-index:10010;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#adminProfileModal.hidden{display:none!important}
+#adminProfileModal .profile-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;background:#11172d;border:1px solid #4386d8;border-radius:16px;padding:22px;box-shadow:0 20px 70px #000b}
+#adminProfileModal .profile-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#adminProfileModal .admin-profile-photo{width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #79d9ff;background:#0b1329}
+#adminProfileModal .profile-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+#adminProfileModal .profile-stat{background:#0a1228;border:1px solid #293d69;border-radius:10px;padding:13px}
+#adminProfileModal .profile-stat span{display:block;color:#9ca9c7;font-size:12px;margin-bottom:7px}
+#adminProfileModal .profile-stat strong{color:#80cfff;font-size:20px}
 
-$folder = Split-Path -Parent $MyInvocation.MyCommand.Path
-$inputFile = Join-Path $folder "index.html"
-$outputFile = Join-Path $folder "index-updated.html"
-
-try {
-    if (-not (Test-Path -LiteralPath $inputFile)) {
-        throw "index.html was not found in this folder."
-    }
-
-    # Read the source as UTF-8.
-    $html = [System.IO.File]::ReadAllText($inputFile, [System.Text.Encoding]::UTF8)
-
-    # Confirm this is the expected version before making any changes.
-    if (-not $html.Contains('id="addCustomerForm"')) {
-        throw 'Could not find the Add New Customer form. No output file was created.'
-    }
-    if (-not $html.Contains('id="sessionForm"')) {
-        throw 'Could not find the Record Gaming Session form. No output file was created.'
-    }
-    if (-not $html.Contains('class="social-links"')) {
-        throw 'Could not find the social links section. No output file was created.'
-    }
-    if ($html.Contains('ADMIN FORM PANELS SIDE BY SIDE')) {
-        throw 'This update appears to have already been applied. No output file was created.'
-    }
-
-    # Remove only the social-links HTML block, verifying all seven expected links.
-    $socialStart = $html.IndexOf('<div class="social-links"')
-    if ($socialStart -lt 0) { throw 'Social links opening tag was not found.' }
-
-    $socialEndTag = '</div>'
-    $socialEnd = $html.IndexOf($socialEndTag, $socialStart)
-    if ($socialEnd -lt 0) { throw 'Social links closing tag was not found.' }
-    $socialBlock = $html.Substring($socialStart, $socialEnd + $socialEndTag.Length - $socialStart)
-
-    $expectedLinks = @(
-        'facebook.com/shantipurgaming/',
-        'instagram.com/shantipurgamingzone',
-        'tiktok.com/@shantipur.gaming',
-        'youtube.com/',
-        'maps.app.goo.gl/VXUxgVAwnvb4A6jY8',
-        'tel:+9779765126644',
-        'wa.me/9779765126644'
-    )
-    foreach ($link in $expectedLinks) {
-        if (-not $socialBlock.Contains($link)) {
-            throw "The social section did not match the expected version (missing $link). No output file was created."
-        }
-    }
-    $html = $html.Remove($socialStart, $socialBlock.Length)
-
-    # Remove only the social CSS lines. Keep all other CSS unchanged.
-    $lines = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in ($html -split "`r?`n")) {
-        $trimmed = $line.Trim()
-        $isSocialCss = (
-            $trimmed.StartsWith('.social-links{') -or
-            $trimmed.StartsWith('.social-links a{') -or
-            $trimmed.StartsWith('.social-links a:hover{') -or
-            $trimmed.StartsWith('.social-icon{') -or
-            $trimmed.StartsWith('.social-facebook{') -or
-            $trimmed.StartsWith('.social-instagram{') -or
-            $trimmed.StartsWith('.social-tiktok{') -or
-            $trimmed.StartsWith('.social-youtube{') -or
-            $trimmed.StartsWith('@media(max-width:480px){.social-links{')
-        )
-        if (-not $isSocialCss) { $lines.Add($line) }
-    }
-    $html = [string]::Join("`r`n", $lines)
-
-    # Add a responsive two-column layout for the third and fourth admin panels.
-    $layoutCss = @(
-        '',
-        '/* ADMIN FORM PANELS SIDE BY SIDE */',
-        '@media(min-width:700px){',
-        ' #adminDashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}',
-        ' #adminDashboard>.panel{grid-column:1/-1}',
-        ' #adminDashboard>.panel:nth-of-type(3),',
-        ' #adminDashboard>.panel:nth-of-type(4){grid-column:auto}',
-        '}',
-        '@media(max-width:699px){',
-        ' #adminDashboard{display:block}',
-        '}',
-        ''
-    ) -join "`r`n"
-
-    if (-not $html.Contains('</style>')) {
-        throw 'Could not find the closing style tag. No output file was created.'
-    }
-    $html = $html.Replace('</style>', ($layoutCss + '</style>'))
-
-    # Final safety checks.
-    if (-not $html.Contains('id="addCustomerForm"') -or -not $html.Contains('id="sessionForm"')) {
-        throw 'A required form was not preserved. No output file was created.'
-    }
-    if ($html.Contains('class="social-links"')) {
-        throw 'A social-links section remains. No output file was created.'
-    }
-
-    # Write a new file; never overwrite index.html.
-    [System.IO.File]::WriteAllText($outputFile, $html, (New-Object System.Text.UTF8Encoding($false)))
-
-    Write-Host ''
-    Write-Host 'SUCCESS: index-updated.html has been created.' -ForegroundColor Green
-    Write-Host $outputFile -ForegroundColor Green
-    Write-Host 'Your original index.html was not changed.'
-    Write-Host 'Member Card map, call and WhatsApp links were not targeted.'
-    Write-Host 'Please review the new file before uploading or deploying it.'
+/* Customer dashboard visual redesign only */
+#customerDashboard{padding-bottom:28px}
+#customerDashboard .panel{
+ background:linear-gradient(145deg,#111b35,#0b1022);
+ border:1px solid rgba(65,156,255,.35);
+ border-radius:20px;padding:24px;margin:18px 0;
+ box-shadow:0 8px 30px rgba(0,0,0,.3),0 0 18px rgba(31,126,255,.09)
 }
-catch {
-    Write-Host ''
-    Write-Host ('ERROR: ' + $_.Exception.Message) -ForegroundColor Red
-    Write-Host 'No original file was overwritten.'
+#customerDashboard .customer-hero{
+ position:relative;overflow:hidden;
+ background:linear-gradient(120deg,#102d57,#251344);
+ border:1px solid #398fff;
+ box-shadow:0 0 28px rgba(45,137,255,.22)
+}
+#customerDashboard .customer-hero:after{
+ content:"";position:absolute;width:190px;height:190px;border-radius:50%;
+ right:-55px;top:-85px;border:1px solid rgba(116,204,255,.25);
+ box-shadow:0 0 0 22px rgba(116,204,255,.035),0 0 0 44px rgba(116,204,255,.025)
+}
+#customerDashboard h2{color:#79d9ff;text-shadow:0 0 12px rgba(40,200,255,.35)}
+#customerDashboard .stat{
+ background:linear-gradient(145deg,#101d3b,#0b1227);
+ border:1px solid rgba(91,145,255,.35);border-radius:16px;padding:22px;
+ transition:transform .2s,box-shadow .2s
+}
+#customerDashboard .stat:hover{transform:translateY(-3px);box-shadow:0 0 20px rgba(40,200,255,.2)}
+#customerDashboard .stat strong{color:#5edaff;font-size:30px;text-shadow:0 0 12px rgba(40,200,255,.35)}
+#customerDashboard .stat span{color:#b3c5e8;line-height:1.5}
+#customerDashboard p{color:#c6d5f3;line-height:1.7}
+#customerDashboard p strong{color:#fff}
+#customerDashboard button{background:linear-gradient(100deg,#087cff,#823cff);border-radius:10px;box-shadow:0 0 15px rgba(65,115,255,.2)}
+#customerDashboard .table-wrap{border-radius:12px;border:1px solid #263d68}
+#customerDashboard table{background:#0b1329}
+#customerDashboard th{background:#142342;color:#69d4ff}
+#customerDashboard td{color:#dce8ff}
+#customerDashboard tr:hover td{background:rgba(42,112,210,.12)}
+#customerDashboard .membership-card{
+ position:relative;overflow:hidden;min-height:190px;padding:25px;border-radius:18px;
+ background:linear-gradient(120deg,#101f43 0%,#26336c 48%,#35165b 100%);
+ border:1px solid rgba(117,190,255,.65);
+ box-shadow:0 0 25px rgba(63,125,255,.2),inset 0 0 30px rgba(255,255,255,.035)
+}
+#customerDashboard .membership-card:after{
+ content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(255,255,255,.14);
+ border-radius:50%;right:-75px;bottom:-150px;box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 38px rgba(255,255,255,.025)
+}
+#customerDashboard .membership-top{display:flex;justify-content:space-between;gap:12px;align-items:center;position:relative;z-index:1}
+#customerDashboard .membership-name{font-size:23px;font-weight:bold;color:#fff;margin-top:25px;position:relative;z-index:1}
+#customerDashboard .membership-sub{font-size:12px;letter-spacing:2px;color:#a8c9ff;margin-top:7px;position:relative;z-index:1}
+#customerDashboard .membership-tag{font-size:11px;letter-spacing:1.5px;color:#bfeaff;border:1px solid #71bfff;border-radius:20px;padding:7px 10px}
+#customerDashboard .section-heading{display:flex;align-items:center;gap:10px;margin-bottom:15px}
+#customerDashboard .section-heading .dot{width:9px;height:9px;border-radius:50%;background:#51d7ff;box-shadow:0 0 12px #51d7ff}
+#customerDashboard .hour-progress{display:grid;grid-template-columns:minmax(0,1.55fr) 1fr;gap:20px;align-items:stretch}
+#customerDashboard .hour-side{padding:22px;border-radius:16px;background:linear-gradient(145deg,#091a3b,#080d20);border:1px solid rgba(44,195,255,.5);box-shadow:inset 0 0 24px rgba(0,125,255,.08)}
+#customerDashboard .hour-side.free-side{border-color:rgba(255,190,35,.55);background:linear-gradient(145deg,#251a0b,#100d19);box-shadow:inset 0 0 24px rgba(255,177,0,.07)}
+#customerDashboard .hour-side-title{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800;margin-bottom:20px}
+#customerDashboard .paid-side .hour-side-title{color:#d9f5ff}
+#customerDashboard .free-side .hour-side-title{color:#ffe49a}
+#customerDashboard .hour-orbs{display:grid;grid-template-columns:repeat(5, minmax(42px,1fr));gap:12px;max-width:430px;margin:0 auto 16px}
+#customerDashboard .hour-orb{width:clamp(42px,6vw,66px);aspect-ratio:1;border-radius:50%;border:3px solid #315477;background:radial-gradient(circle at 35% 30%,#172d4d,#071020 72%);display:flex;align-items:center;justify-content:center;color:#496b91;font-size:25px;margin:auto;box-shadow:inset 0 0 12px rgba(0,0,0,.6);transition:all .25s}
+#customerDashboard .hour-orb.filled{color:#fff;border-color:#20d9ff;background:radial-gradient(circle at 35% 25%,#9cf4ff,#087fff 52%,#052c83);box-shadow:0 0 10px #12bfff,0 0 25px rgba(0,174,255,.65),inset 0 0 12px rgba(255,255,255,.5)}
+#customerDashboard .hour-orb.half-filled{color:#fff;border-color:#20d9ff;background:conic-gradient(from -90deg,#087fff 0deg 180deg,#071020 180deg 360deg);box-shadow:0 0 8px #12bfff,0 0 18px rgba(0,174,255,.5),inset 0 0 8px rgba(255,255,255,.25)}
+#customerDashboard .free-orb-wrap{display:flex;justify-content:center;align-items:center;min-height:150px}
+#customerDashboard .free-orb{width:112px;height:112px;border-radius:50%;border:4px solid #76551a;background:radial-gradient(circle at 35% 25%,#38250c,#120d12 70%);display:flex;align-items:center;justify-content:center;color:#8a6b2b;font-size:48px;box-shadow:inset 0 0 18px rgba(0,0,0,.6)}
+#customerDashboard .free-orb.filled{color:#fff;border-color:#ffcf32;background:radial-gradient(circle at 35% 25%,#fff0a3,#ff9f00 55%,#8b3900);box-shadow:0 0 12px #ffbf24,0 0 30px rgba(255,166,0,.55),inset 0 0 12px rgba(255,255,255,.55)}
+#customerDashboard .hour-count{width:max-content;max-width:100%;margin:0 auto;padding:9px 22px;border-radius:14px;text-align:center;border:1px solid #12cfff;background:rgba(0,76,160,.18);color:#fff;font-size:14px;font-weight:700}
+#customerDashboard .free-side .hour-count{border-color:#ffbf24;background:rgba(130,65,0,.18)}
+#customerDashboard .hour-count strong{font-size:28px;display:block;color:#5ee7ff}
+#customerDashboard .free-side .hour-count strong{color:#ffdc65}
+#customerDashboard .hour-note{text-align:center;color:#9eb8df;font-size:12px;margin:12px 0 0}
+#customerDashboard .customer-logout-area{
+ display:flex;justify-content:center;padding:8px 0 20px;margin-top:8px
+}
+#customerDashboard .customer-logout-area button{
+ min-width:190px;padding:14px 28px;font-size:14px;letter-spacing:1px;
+ background:linear-gradient(100deg,#d83b63,#8d2bd1);
+ box-shadow:0 0 18px rgba(216,59,99,.28)
+}
+#customerDashboard .player-card-photo{width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #79d9ff;box-shadow:0 0 14px rgba(65,180,255,.45);background:#0b1329;flex-shrink:0}
+#customerDashboard .book-now-link{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:10px 22px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:800;letter-spacing:1px;color:#062b13;background:linear-gradient(100deg,#22c55e,#86efac);box-shadow:0 0 16px rgba(34,197,94,.38)}
+#customerDashboard .book-now-link:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#customerDashboard .profile-photo-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0}
+#customerDashboard .profile-photo{width:92px;height:92px;object-fit:cover;border-radius:50%;border:2px solid #55cfff;box-shadow:0 0 16px rgba(65,180,255,.3);background:#0b1329}
+#customerDashboard .photo-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#customerDashboard .photo-actions button{font-size:12px;padding:10px 14px}
+#customerDashboard .photo-file-input{display:none}
+#customerDashboard .player-card-map{display:flex;justify-content:flex-end;margin:10px 0 0;position:relative;z-index:1}
+#customerDashboard .player-card-map-link{display:inline-block;padding:5px 10px;border:1px solid rgba(85,207,255,.65);border-radius:7px;color:#8bdcff;font-size:11px;font-weight:600;line-height:1.2;text-decoration:none;background:rgba(11,19,41,.65)}
+#customerDashboard .player-card-map-link:hover{background:rgba(42,112,210,.18)}
+#customerDashboard .player-card-contact{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:6px 0 0;position:relative;z-index:1;font-size:11px;line-height:1.3}
+#customerDashboard .player-card-contact a{color:#b8d9ff;text-decoration:none;font-weight:600}
+#customerDashboard .player-card-contact a:hover{text-decoration:underline;color:#fff}
+@media(max-width:650px){#customerDashboard .hour-progress{grid-template-columns:1fr}#customerDashboard .hour-side{padding:17px}#customerDashboard .hour-side-title{font-size:17px}#customerDashboard .hour-orbs{gap:9px}}
+@media(max-width:600px){
+ body{padding:12px}
+ h1{font-size:22px}
+ #customerDashboard .panel{padding:17px;border-radius:16px}
+ #customerDashboard .stat{padding:17px}
+ #customerDashboard .stat strong{font-size:25px}
+ #customerDashboard .membership-card{min-height:175px;padding:20px}
 }
 
-Write-Host ''
-Read-Host 'Press Enter to close'
+
+/* ADMIN DASHBOARD GAMING THEME — intentionally scoped to admin only */
+#adminDashboard{
+ --admin-cyan:#42e8ff;--admin-purple:#a879ff;--admin-pink:#ff4fd8;
+ position:relative;isolation:isolate;padding:8px 0 28px;
+}
+#adminDashboard:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.34;
+ background-image:linear-gradient(rgba(73,163,255,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(73,163,255,.075) 1px,transparent 1px),radial-gradient(circle at 8% 8%,rgba(0,210,255,.18),transparent 28%),radial-gradient(circle at 92% 28%,rgba(170,75,255,.16),transparent 30%);
+ background-size:34px 34px,34px 34px,auto,auto;
+}
+#adminDashboard>.panel{
+ position:relative;overflow:hidden;
+ background:linear-gradient(135deg,rgba(16,27,54,.97),rgba(9,13,31,.98) 58%,rgba(28,15,49,.96));
+ border:1px solid rgba(92,157,255,.38);border-radius:18px;
+ box-shadow:0 12px 32px rgba(0,0,0,.32),0 0 22px rgba(37,128,255,.10),inset 0 1px rgba(255,255,255,.045);
+}
+#adminDashboard>.panel:before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+ background:repeating-linear-gradient(135deg,transparent 0 18px,rgba(103,157,255,.07) 19px 20px,transparent 21px 38px);
+}
+#adminDashboard>.panel>*{position:relative;z-index:1}
+#adminDashboard>.panel:first-child{
+ background:linear-gradient(110deg,#102b50 0%,#172044 48%,#32134b 100%);
+ border-color:rgba(83,205,255,.72);
+ box-shadow:0 0 30px rgba(40,158,255,.18),inset 0 0 35px rgba(113,86,255,.10);
+}
+#adminDashboard>.panel:first-child:after{
+ content:"🎮";position:absolute;right:24px;top:50%;transform:translateY(-50%);
+ font-size:clamp(44px,7vw,76px);opacity:.12;filter:drop-shadow(0 0 16px #42e8ff);pointer-events:none;
+}
+#adminDashboard h2{color:#9cecff;text-shadow:0 0 13px rgba(66,220,255,.28);letter-spacing:.25px}
+#adminDashboard .muted{color:#a9b8dc}
+#adminDashboard .stat{
+ position:relative;overflow:hidden;min-height:112px;
+ background:linear-gradient(145deg,rgba(15,42,76,.98),rgba(11,17,39,.98));
+ border:1px solid rgba(66,207,255,.42);border-radius:15px;
+ box-shadow:inset 0 0 22px rgba(29,144,255,.08),0 0 16px rgba(40,157,255,.08);
+}
+#adminDashboard .stat:nth-child(2){border-color:rgba(173,112,255,.5);background:linear-gradient(145deg,rgba(48,29,82,.96),rgba(17,17,43,.98))}
+#adminDashboard .stat:nth-child(3){border-color:rgba(255,190,79,.48);background:linear-gradient(145deg,rgba(68,43,24,.85),rgba(22,17,36,.98))}
+#adminDashboard .stat span{color:#c1d4f5;font-weight:700;letter-spacing:.35px}
+#adminDashboard .stat strong{color:#58eaff;font-size:30px;text-shadow:0 0 14px rgba(66,232,255,.45)}
+#adminDashboard button{
+ border:1px solid rgba(145,199,255,.25);border-radius:9px;
+ background:linear-gradient(110deg,#087eea,#6245e8 58%,#923de0);
+ box-shadow:0 5px 16px rgba(43,105,255,.22),inset 0 1px rgba(255,255,255,.18);
+ letter-spacing:.45px;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+#adminDashboard button:hover{filter:brightness(1.16);transform:translateY(-1px);box-shadow:0 0 18px rgba(68,193,255,.28)}
+#adminDashboard #logoutButton{background:linear-gradient(110deg,#a92755,#e04a61);box-shadow:0 0 16px rgba(240,65,111,.2)}
+#adminDashboard #refreshButton{background:linear-gradient(110deg,#087d9b,#1268c5)}
+#adminDashboard #manageCustomersToggle,#adminDashboard #gameplayHistoryToggle{background:linear-gradient(110deg,#4d2aa6,#822fc0);border-color:rgba(205,159,255,.4)}
+#adminDashboard input,#adminDashboard select{
+ background:linear-gradient(145deg,#080f24,#101a34);border:1px solid #3b5686;border-radius:9px;
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.28);color:#f4f8ff;
+}
+#adminDashboard input:focus,#adminDashboard select:focus{outline:none;border-color:#4de4ff;box-shadow:0 0 0 3px rgba(58,209,255,.12),0 0 15px rgba(58,209,255,.16)}
+#adminDashboard label{color:#c8d9f8;font-weight:700;letter-spacing:.25px}
+#adminDashboard .table-wrap{border:1px solid rgba(86,151,232,.3);border-radius:12px;background:rgba(5,11,27,.48)}
+#adminDashboard table{background:transparent}
+#adminDashboard th{background:linear-gradient(90deg,#142c50,#20204a);color:#7eeaff;text-transform:uppercase;letter-spacing:.55px;font-size:11px}
+#adminDashboard td{color:#e1eaff}
+#adminDashboard tbody tr:hover td{background:rgba(53,144,255,.12)}
+#adminDashboard td button{padding:9px 11px;font-size:11px}
+#adminDashboard #totalFreeCard{cursor:pointer;transition:transform .18s,box-shadow .18s}#adminDashboard #totalFreeCard:hover,#adminDashboard #totalFreeCard:focus{transform:translateY(-2px);box-shadow:0 0 22px rgba(66,245,174,.2);outline:2px solid rgba(66,245,174,.55);outline-offset:2px}#freeHoursOwnedModal{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}#freeHoursOwnedModal.hidden{display:none!important}#freeHoursOwnedModal .free-owned-dialog{width:min(680px,100%);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#111d3b,#0a1024 70%,#21143a);border:1px solid rgba(83,202,255,.65);border-radius:16px;padding:22px;box-shadow:0 0 38px rgba(50,146,255,.22),0 20px 70px #000b}#adminDashboard .free-hours-balance{display:inline-block;min-width:72px;padding:7px 10px;border-radius:8px;background:rgba(27,190,126,.16);border:1px solid rgba(66,245,174,.5);color:#72ffc1;font-size:14px;font-weight:800;text-align:center;text-shadow:0 0 10px rgba(66,245,174,.28);white-space:nowrap}
+
+ 
+/* TOTAL CUSTOMERS POPUP FIX */
+#totalCustomersCard {
+  cursor: pointer;
+}
+
+#totalCustomersModal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10002 !important;
+  background: rgba(0,0,0,.85) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+#totalCustomersModal.hidden {
+  display: none !important;
+}
+
+#totalCustomersModal .free-owned-dialog {
+  width: min(1100px,100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: linear-gradient(145deg,#111d3b,#0a1024 70%,#21143a);
+  border: 1px solid rgba(83,202,255,.72);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 0 42px rgba(50,146,255,.25),0 20px 70px #000b;
+}
+
+
+#adminDashboard #adminProfileModal .profile-dialog{
+ background:
+   radial-gradient(ellipse at top left,rgba(0,225,255,.16),transparent 45%),
+   radial-gradient(ellipse at bottom right,rgba(190,55,255,.2),transparent 45%),
+   linear-gradient(145deg,#101b38,#090d20 65%,#211039);
+ border:1px solid rgba(83,202,255,.85);
+ border-radius:20px;
+ box-shadow:
+   0 0 15px rgba(0,225,255,.25),
+   0 0 38px rgba(140,60,255,.25),
+   0 20px 70px #000b;
+}
+
+#adminDashboard #adminProfileModal .profile-top{
+ background:linear-gradient(110deg,rgba(0,210,255,.12),rgba(170,65,255,.12));
+ border:1px solid rgba(83,202,255,.3);
+ border-radius:16px;
+ padding:18px;
+}
+
+#adminDashboard #adminProfileModal .admin-profile-photo{
+ box-shadow:0 0 18px rgba(0,220,255,.65),0 0 35px rgba(160,70,255,.35);
+}
+
+#adminDashboard #adminProfileModal .profile-stat{
+ background:linear-gradient(145deg,#14264a,#17112f);
+ border:1px solid rgba(90,190,255,.4);
+ box-shadow:0 0 12px rgba(70,130,255,.12);
+ transition:transform .2s,box-shadow .2s;
+}
+
+#adminDashboard #adminProfileModal .profile-stat:hover{
+ transform:translateY(-3px);
+ box-shadow:0 0 20px rgba(0,220,255,.25);
+}
+
+#adminDashboard #adminProfileModal .profile-stat strong{
+ color:#65e5ff;
+ text-shadow:0 0 12px rgba(0,220,255,.35);
+}
+
+#adminDashboard .message{color:#8fe8ff}
+@media(max-width:600px){
+ #adminDashboard{padding-top:2px}
+ #adminDashboard>.panel{padding:17px;border-radius:15px}
+ #adminDashboard>.panel:first-child:after{right:12px;font-size:42px}
+ #adminDashboard .stat{min-height:94px;padding:15px}
+ #adminDashboard .stat strong{font-size:25px}
+ #adminDashboard td button{padding:8px 9px}
+}
+
+
+.social-links{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 4px;padding:14px 10px}
+.social-links a{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #33496f;border-radius:999px;background:#101a33;color:#e5efff;text-decoration:none;font-size:13px;font-weight:700;transition:transform .15s ease,background .15s ease}
+.social-links a:hover{transform:translateY(-2px);background:#1a2b4c}
+.social-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:50%;font-size:16px;font-weight:900;color:white}
+.social-facebook{background:#1877f2}
+.social-instagram{background:linear-gradient(135deg,#7653d6,#e1306c,#f7a23b)}
+.social-tiktok{background:#111;box-shadow:inset 2px 0 #25f4ee,inset -2px 0 #fe2c55}
+.social-youtube{background:#ff0033;font-size:12px}
+@media(max-width:480px){.social-links{gap:8px}.social-links a{padding:8px 10px;font-size:12px}}
+</style>
+ <link rel="manifest" href="./manifest.json">
+ <meta name="theme-color" content="#070914">
+</head>
+<body>
+<main class="container">
+<header>
+ <div style="font-size:42px">🎮</div>
+ <h1>WELCOME TO SHANTIPUR GAMING ZONE</h1>
+ <p class="muted">Your gaming hours. Your rewards. Your profile.</p>
+</header>
+
+<section id="loginSection" class="panel">
+ <div class="tabs">
+  <button id="customerTab" class="active" type="button">CUSTOMER</button>
+  <button id="adminTab" type="button">ADMIN</button>
+ </div>
+ <form id="customerForm">
+  <h2>Customer Login</h2>
+  <p class="muted">View your gaming hours and rewards.</p>
+  <label>Mobile number</label><input id="mobile" type="tel" required placeholder="Mobile number">
+  <label>4-digit PIN</label><input id="pin" type="password" maxlength="4" pattern="[0-9]{4}" required placeholder="4-digit PIN">
+  <button type="submit">CUSTOMER LOGIN</button>
+  <p id="customerMessage" class="message">Secure customer login will be activated after backend setup.</p>
+ </form>
+ <form id="adminForm" class="hidden">
+  <h2>Admin Login</h2><p class="muted">Authorized management access only.</p>
+  <label>Email address</label><input id="email" type="email" required placeholder="Admin email">
+  <label>Password</label><input id="password" type="password" required placeholder="Password">
+  <button id="loginButton" type="submit">LOGIN AS ADMIN</button>
+  <p id="loginMessage" class="message"></p>
+ </form>
+</section>
+
+<div class="social-links" aria-label="Follow Shantipur Gaming Zone on social media">
+ <a href="https://www.facebook.com/shantipurgaming/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><span class="social-icon social-facebook">f</span>Facebook</a>
+ <a href="https://www.instagram.com/shantipurgamingzone" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><span class="social-icon social-instagram">◎</span>Instagram</a>
+ <a href="https://www.tiktok.com/@shantipur.gaming?is_from_webapp=1&amp;sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><span class="social-icon social-tiktok">♪</span>TikTok</a>
+ <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><span class="social-icon social-youtube">▶</span>YouTube</a>
+ <a href="https://maps.app.goo.gl/VXUxgVAwnvb4A6jY8" target="_blank" rel="noopener noreferrer" aria-label="Location Map"><span class="social-icon" style="background:#16a34a">⌖</span>Location Map</a>
+ <a href="tel:+9779765126644" aria-label="Call Shantipur Gaming Zone"><span class="social-icon" style="background:#2563eb">☎</span>Call</a>
+ <a href="https://wa.me/9779765126644" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Shantipur Gaming Zone"><span class="social-icon" style="background:#16a34a">◉</span>WhatsApp</a>
+</div>
+
+<section id="adminDashboard" class="hidden">
+ <div class="panel section-title"><div><h2>Admin Dashboard</h2><p class="muted">Shantipur Gaming Zone Management</p></div><button id="logoutButton" type="button">LOG OUT</button></div>
+ <div class="panel"><h2>Dashboard Overview</h2><div class="grid">
+  <div class="stat" id="totalCustomersCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="totalCustomersModal" title="Click to manage customers"><span>Total Customers</span><strong id="totalCustomers">0</strong><div class="muted" style="margin-top:8px">Click to manage customers ↗</div></div>
+  <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
+  <div class="stat" id="totalFreeCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="freeHoursOwnedModal" title="Click to view customers with free hours remaining"><span>Free Hours Available</span><strong id="totalFree">0</strong><div class="muted" style="margin-top:8px">Click to view customer details ↗</div></div>
+ </div></div>
+ <div class="panel"><h2>Add New Customer</h2><form id="addCustomerForm">
+  <label>Customer Full Name</label><input id="newName" required placeholder="Enter full name">
+  <label>Mobile Number</label><input id="newMobile" required type="tel" placeholder="Enter mobile number">
+  <button id="addCustomerButton" type="submit">ADD CUSTOMER</button><p id="addCustomerMessage" class="message"></p>
+ </form></div>
+ <div class="panel"><h2>Record Gaming Session</h2><form id="sessionForm">
+  <label>Choose Customer</label>
+  <input id="sessionCustomerSearch" type="text" list="sessionCustomerSuggestions" required autocomplete="off" placeholder="Type customer name or mobile number">
+  <datalist id="sessionCustomerSuggestions"></datalist>
+  <select id="sessionCustomer" aria-hidden="true" tabindex="-1" style="display:none"><option value="">Choose customer</option></select>
+  <label>Session Type</label><select id="sessionType" required><option value="paid">Paid Gaming</option><option value="free">Free Gaming</option></select>
+  <label>Duration (hours)</label><input id="duration" type="number" min="0.25" step="0.25" required placeholder="Example: 1">
+  <label>Notes (optional)</label><input id="notes" placeholder="Optional notes">
+  <button id="sessionButton" type="submit">SAVE GAMING SESSION</button><p id="sessionMessage" class="message"></p>
+ </form></div>
+ <div class="panel">
+  <div class="section-title">
+   <h2 style="margin:0">Manage Customers</h2>
+   <div class="actions">
+    <button id="manageCustomersToggle" type="button" aria-expanded="false" aria-controls="manageCustomersContent">SHOW DETAILS ▸</button>
+    <button id="refreshButton" type="button">REFRESH DATA</button>
+   </div>
+  </div>
+  <div id="manageCustomersContent" class="hidden">
+   <div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>FREE HOURS LEFT</th><th>Actions</th></tr></thead><tbody id="customerRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="section-title">
+   <h2 style="margin:0">Gameplay History</h2>
+   <button id="gameplayHistoryToggle" type="button" aria-expanded="false" aria-controls="gameplayHistoryContent">SHOW DETAILS ▸</button>
+  </div>
+  <div id="gameplayHistoryContent" class="hidden">
+   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="sessionRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+  </div>
+ </div>
+ <div class="panel"><h2>Customer Default PIN</h2><p>Set PIN 0000 for all active customers.</p><button id="defaultPinButton" type="button">SET DEFAULT PIN 0000</button><p id="defaultPinMessage" class="message"></p></div>
+ <div id="totalCustomersModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="totalCustomersModalTitle">
+  <div class="free-owned-dialog">
+   <div class="section-title"><div><h2 id="totalCustomersModalTitle" style="margin:0">Manage Customers</h2><p class="muted" style="margin:7px 0 0">View profiles or edit customer details</p>
+</div>
+<div style="display:flex;gap:10px;align-items:center">
+  <button id="refreshTotalCustomers" type="button">↻ REFRESH</button>
+  <button id="closeTotalCustomers" type="button">CLOSE ✕</button>
+</div>
+</div>
+
+   <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Paid Hours</th><th>FREE HOURS LEFT</th><th>Actions</th></tr></thead><tbody id="totalCustomersRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
+  </div>
+ </div>
+ <div id="freeHoursOwnedModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="freeHoursOwnedTitle">
+  <div class="free-owned-dialog">
+   <div class="section-title"><div><h2 id="freeHoursOwnedTitle" style="margin:0">Free Hours Owned</h2><p class="muted" style="margin:7px 0 0">Customers who still have free hours remaining</p></div><button id="closeFreeHoursOwned" type="button">CLOSE ✕</button></div>
+   <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Customer Name</th><th>Mobile</th><th>Free Hours Left</th><th>Action</th></tr></thead><tbody id="freeHoursOwnedRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+  </div>
+ </div>
+ <div id="adminProfileModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="adminProfileTitle">
+  <div class="profile-dialog">
+   <div class="section-title"><h2 id="adminProfileTitle" style="margin:0">Customer Profile</h2><button id="closeAdminProfile" type="button">CLOSE ✕</button></div>
+   <div class="profile-top" style="margin-top:18px">
+    <img id="adminProfilePhoto" class="admin-profile-photo hidden" alt="Customer profile photo">
+    <div><h2 id="adminProfileName" style="margin:0 0 8px">-</h2><p class="muted" style="margin:0">Mobile: <strong id="adminProfileMobile">-</strong></p><p class="muted" style="margin:7px 0 0">Status: <strong id="adminProfileStatus">-</strong></p></div>
+   </div>
+   <div class="profile-stats">
+    <div class="profile-stat"><span>Lifetime Paid Hours</span><strong id="adminProfilePaid">0</strong></div>
+    <div class="profile-stat"><span>Free Hours Available</span><strong id="adminProfileFreeAvailable">0</strong></div>
+    <div class="profile-stat"><span>Free Hours Used</span><strong id="adminProfileFreeUsed">0</strong></div>
+   </div>
+   <h2>Gameplay History</h2>
+   <p id="adminProfileHistoryMessage" class="muted">Loading history...</p>
+   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="adminProfileHistoryRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+   <p class="muted">Read-only view. Customer information and profile cannot be changed here.</p>
+  </div>
+ </div>
+</section>
+
+<section id="customerDashboard" class="hidden">
+
+
+ <div class="panel">
+  <div class="membership-card">
+   <div class="membership-top"><div style="display:flex;align-items:center;justify-content:flex-end;gap:10px"><img id="cardPhoto" class="player-card-photo hidden" alt="Customer profile photo"><a class="book-now-link" href="https://shantipur-gaming.newas-gamezone.workers.dev/hud" target="_blank" rel="noopener noreferrer">Book Slot Now</a></div></div>
+   <div class="membership-name-row" style="display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap;margin-top:14px"><div class="membership-name" id="cardName">GAMER</div></div>
+   <div class="membership-sub">OFFICIAL GAMING MEMBER</div>
+   <div style="position:relative;z-index:1;margin-top:17px;color:#d0e2ff;font-size:12px" id="cardMobile">MEMBER MOBILE</div>
+   <div class="player-card-map">
+    <a class="player-card-map-link" href="https://maps.app.goo.gl/QBVzyePwzx2xFfqM9" target="_blank" rel="noopener noreferrer">📍 Google Map</a>
+   </div>
+   <div class="player-card-contact">
+    <a href="tel:+9779765126644" aria-label="Call +977-9765126644">📞 +977-9765126644</a>
+    <a href="https://wa.me/9779765126644" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp +977-9765126644">WhatsApp</a>
+   </div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="section-heading"><span class="dot"></span><h2 style="margin:0">Your Gaming Overview</h2></div>
+  <div class="hour-progress">
+   <div class="hour-side paid-side">
+    <div class="hour-side-title"><span style="font-size:30px">💎</span> Paid Gaming Hours</div>
+    <div class="hour-orbs" id="paidHourOrbs" aria-label="Paid gaming hour progress">
+     <span class="hour-orb">✓</span><span class="hour-orb">✓</span><span class="hour-orb">✓</span><span class="hour-orb">✓</span><span class="hour-orb">✓</span>
+     <span class="hour-orb">✓</span><span class="hour-orb">✓</span><span class="hour-orb">✓</span><span class="hour-orb">✓</span><span class="hour-orb">✓</span>
+    </div>
+    <div class="hour-count"><strong id="paidHourCount">0 / 10</strong>Paid Hours</div>
+    <p class="hour-note">Each blue circle represents 1 paid gaming hour.</p>
+   </div>
+   <div class="hour-side free-side">
+    <div class="hour-side-title"><span style="font-size:30px">🎁</span> Free Hour Available</div>
+    <div class="free-orb-wrap"><div class="free-orb" id="freeHourOrb" aria-label="Free hour not yet earned">✓</div></div>
+    <div class="hour-count"><strong id="freeHourCount">0 / 1</strong>Free Hour</div>
+    <p class="hour-note">The gold circle stays lit while free-hour credit remains. It decreases when free time is used.</p>
+   </div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+   <div class="stat"><span>Free Hours Available</span><strong id="profileAvailable">0</strong></div>
+   <div class="stat"><span>Free Hours Used</span><strong id="profileUsed">0</strong></div>
+  </div>
+ </div>
+
+
+
+ <div class="panel">
+  <div class="section-heading"><span class="dot"></span><h2 style="margin:0">Gaming History</h2></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Duration</th><th>Notes</th></tr></thead><tbody id="customerHistoryRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+ </div>
+ <div class="panel" id="customerProfilePanel">
+  <div class="section-heading"><span class="dot"></span><button id="customerProfileToggle" type="button" aria-expanded="true" aria-controls="customerProfileContent" style="background:transparent;border:0;color:inherit;padding:0;margin:0;font:inherit;cursor:pointer"><h2 style="margin:0">Customer Profile <span id="customerProfileChevron" aria-hidden="true">▾</span></h2></button></div>
+  <div id="customerProfileContent">
+  <div class="profile-photo-row">
+   <img id="profilePhoto" class="profile-photo hidden" alt="Customer profile photo">
+   <div>
+    <p style="margin:0 0 8px">Add your profile selfie or photo.</p>
+    <div class="photo-actions">
+     <button id="choosePhotoButton" type="button">🖼️ CHOOSE PHOTO</button>
+    </div>
+    <input id="photoInput" class="photo-file-input" type="file" accept="image/*">
+    <button id="removePhotoButton" type="button" class="hidden" style="margin-top:12px;background:#b91c1c;color:#fff">🗑️ REMOVE PROFILE PHOTO</button>
+    <p id="photoMessage" class="message" aria-live="polite"></p>
+   </div>
+  </div>
+  <div class="profile-details">
+   <p>Full Name: <strong id="profileName">-</strong></p>
+   <p>Mobile Number: <strong id="profileMobile">-</strong></p>
+  </div>
+  </div>
+ </div>
+
+ <div class="customer-logout-area">
+  <button id="customerLogoutButton" type="button">LOG OUT</button>
+ </div>
+</section>
+<footer class="footer">PLAYSTATION GAMING ZONE · SHANTIPUR</footer>
+</main>
+
+<script>
+const SUPABASE_URL = "https://yftiayfepoqmsstldpee.supabase.co";
+const SUPABASE_KEY = "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser = null, customers = [], summaries = [];
+const $ = id => document.getElementById(id);
+function setAdminSectionCollapsed(contentId,buttonId,collapsed){
+ const content=$(contentId),button=$(buttonId);
+ content.classList.toggle("hidden",collapsed);
+ button.setAttribute("aria-expanded",String(!collapsed));
+ button.textContent=collapsed?"SHOW DETAILS ▸":"HIDE DETAILS ▾";
+}
+$("manageCustomersToggle").addEventListener("click",()=>setAdminSectionCollapsed(
+ "manageCustomersContent","manageCustomersToggle",
+ !$("manageCustomersContent").classList.contains("hidden")
+));
+$("gameplayHistoryToggle").addEventListener("click",()=>setAdminSectionCollapsed(
+ "gameplayHistoryContent","gameplayHistoryToggle",
+ !$("gameplayHistoryContent").classList.contains("hidden")
+));
+function safe(value){return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function normalizePhone(value){return String(value??"").replace(/\D/g,"").replace(/^977(?=9\d{9}$)/,"9");}
+function resolveSessionCustomer(value){
+ const raw=String(value??"").trim();
+ if(!raw){$("sessionCustomer").value="";return false;}
+ const active=customers.filter(c=>c.is_active);
+ const exactLabel=active.filter(c=>(String(c.full_name||"")+" - "+String(c.mobile_number||""))===raw);
+ let matches=exactLabel;
+ if(matches.length!==1){
+  const digits=normalizePhone(raw);
+  const phoneMatches=digits?active.filter(c=>normalizePhone(c.mobile_number)===digits):[];
+  const nameMatches=active.filter(c=>String(c.full_name||"").trim().toLocaleLowerCase()===raw.toLocaleLowerCase());
+  matches=phoneMatches.length?phoneMatches:nameMatches;
+ }
+ if(matches.length===1){$("sessionCustomer").value=matches[0].id;return true;}
+ $("sessionCustomer").value="";return false;
+}
+$("sessionCustomerSearch").addEventListener("input",e=>{resolveSessionCustomer(e.target.value);});
+$("sessionCustomerSearch").addEventListener("change",e=>{resolveSessionCustomer(e.target.value);});
+
+$("customerTab").onclick=()=>{$("customerTab").classList.add("active");$("adminTab").classList.remove("active");$("customerForm").classList.remove("hidden");$("adminForm").classList.add("hidden");};
+$("adminTab").onclick=()=>{$("adminTab").classList.add("active");$("customerTab").classList.remove("active");$("adminForm").classList.remove("hidden");$("customerForm").classList.add("hidden");};
+
+let customerToken = null;
+let customerBackExitArmed = false;
+let customerBackExitTimer = null;
+let allowCustomerBackExit = false;
+function armCustomerBackButton(){
+ if(customerBackExitArmed)return;
+ customerBackExitArmed=true;
+ history.pushState({customerDashboard:true},"",location.href);
+}
+window.addEventListener("popstate",()=>{
+ if(allowCustomerBackExit){allowCustomerBackExit=false;return;}
+ if($("customerDashboard").classList.contains("hidden"))return;
+ if(customerBackExitTimer){
+  clearTimeout(customerBackExitTimer);
+  customerBackExitTimer=null;
+  customerBackExitArmed=false;
+  allowCustomerBackExit=true;
+  history.back();
+  return;
+ }
+ history.pushState({customerDashboard:true},"",location.href);
+ customerBackExitTimer=setTimeout(()=>{customerBackExitTimer=null;},2000);
+});
+function setCustomerProfileCollapsed(collapsed){
+ const content=$("customerProfileContent"),toggle=$("customerProfileToggle");
+ content.classList.toggle("hidden",collapsed);
+ toggle.setAttribute("aria-expanded",String(!collapsed));
+ $("customerProfileChevron").textContent=collapsed?"▸":"▾";
+}
+$("customerProfileToggle").onclick=()=>setCustomerProfileCollapsed(!$("customerProfileContent").classList.contains("hidden"));
+function displayCustomerPhoto(url){
+ const profilePhoto=$("profilePhoto"),cardPhoto=$("cardPhoto");
+ if(url){
+  profilePhoto.src=url;cardPhoto.src=url;
+  profilePhoto.classList.remove("hidden");cardPhoto.classList.remove("hidden");
+  $("removePhotoButton").classList.remove("hidden");
+  setCustomerProfileCollapsed(true);
+ }else{
+  profilePhoto.removeAttribute("src");cardPhoto.removeAttribute("src");
+  profilePhoto.classList.add("hidden");cardPhoto.classList.add("hidden");
+  $("removePhotoButton").classList.add("hidden");
+  setCustomerProfileCollapsed(false);
+ }
+}
+async function loadCustomerDashboard(){
+ const {data,error}=await db.functions.invoke("customer-portal",{body:{action:"me"},headers:{Authorization:"Bearer "+customerToken}});
+ if(error)throw error;
+ if(!data?.success)throw new Error(data?.error||"Could not load profile.");
+ const c=data.customer,s=data.summary;
+ $("profileName").textContent=c.full_name;
+ $("profileMobile").textContent=c.mobile_number;
+ $("cardName").textContent=String(c.full_name||"GAMER").toUpperCase();
+ $("cardMobile").textContent="MEMBER · "+c.mobile_number;
+ displayCustomerPhoto(c.profile_photo_url||null);
+ const paidMinutes=Number(s.paid_minutes||0),availableMinutes=Number(s.free_minutes_available||0);
+ const paidHours=paidMinutes/60,availableHours=availableMinutes/60;
+ document.querySelectorAll("#paidHourOrbs .hour-orb").forEach((orb,index)=>{
+  const minutesIntoThisHour=paidMinutes-(index*60);
+  const isFull=minutesIntoThisHour>=60;
+  const isHalf=minutesIntoThisHour>=30 && minutesIntoThisHour<60;
+  orb.classList.toggle("filled",isFull);
+  orb.classList.toggle("half-filled",isHalf);
+ });
+ $("paidHourCount").textContent=paidHours.toFixed(1)+" / 10";
+ const freeAvailable=availableMinutes>0;
+ $("freeHourOrb").classList.toggle("filled",freeAvailable);
+ $("freeHourOrb").setAttribute("aria-label",freeAvailable?"Free time available":"No free time available");
+ $("freeHourCount").textContent=availableHours.toFixed(1)+" hr available";
+ $("profileAvailable").textContent=(Number(s.free_minutes_available||0)/60).toFixed(1);
+ $("profileUsed").textContent=(Number(s.free_minutes_used||0)/60).toFixed(1);
+ $("customerHistoryRows").innerHTML=data.history.length?data.history.map(h=>`<tr><td>${safe(new Date(h.played_at).toLocaleString())}</td><td>${safe(h.session_type)}</td><td>${(Number(h.duration_minutes)/60).toFixed(2)} hr</td><td>${safe(h.notes||"")}</td></tr>`).join(""):"<tr><td colspan='4'>No gameplay history yet.</td></tr>";
+ $("loginSection").classList.add("hidden");$("customerDashboard").classList.remove("hidden");armCustomerBackButton();
+}
+
+$("choosePhotoButton").onclick=()=>$("photoInput").click();
+async function uploadCustomerPhoto(file){
+ if(!file)return;
+ const message=$("photoMessage"),buttons=[$("choosePhotoButton"),$("removePhotoButton")];
+ if(!file.type.startsWith("image/")){message.textContent="Please choose an image file.";return;}
+ if(file.size>10*1024*1024){message.textContent="Please choose a photo smaller than 10 MB.";return;}
+ buttons.forEach(button=>button.disabled=true);message.textContent="Preparing your photo...";
+ try{
+  const image=new Image();
+  const objectUrl=URL.createObjectURL(file);
+  try{
+   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("Could not read this photo."));image.src=objectUrl;});
+   const maxSide=900,scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+   canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+   canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.78));
+   if(!blob)throw new Error("Could not prepare this photo.");
+   const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Could not read this photo."));reader.readAsDataURL(blob);});
+   message.textContent="Uploading your photo...";
+   const {data,error}=await db.functions.invoke("customer-portal",{
+    body:{action:"upload_photo",mime_type:"image/jpeg",image_base64:base64},
+    headers:{Authorization:"Bearer "+customerToken}
+   });
+   if(error)throw error;
+   if(!data?.success||!data.profile_photo_url)throw new Error(data?.error||"Photo upload failed.");
+   displayCustomerPhoto(data.profile_photo_url);
+   message.textContent="Your profile photo has been updated successfully.";
+  }finally{URL.revokeObjectURL(objectUrl);}
+ }catch(error){message.textContent="Photo upload failed: "+(error.message||"Please try again.");}
+ finally{buttons.forEach(button=>button.disabled=false);$("photoInput").value="";}
+}
+$("photoInput").onchange=e=>uploadCustomerPhoto(e.target.files?.[0]);
+
+$("removePhotoButton").onclick=async()=>{
+ const button=$("removePhotoButton"),message=$("photoMessage");
+ if(!confirm("Remove your profile photo?"))return;
+ button.disabled=true;message.textContent="Removing your profile photo...";
+ try{
+  const {data,error}=await db.functions.invoke("customer-portal",{
+   body:{action:"remove_photo"},
+   headers:{Authorization:"Bearer "+customerToken}
+  });
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Could not remove profile photo.");
+  displayCustomerPhoto(null);
+  message.textContent="Your profile photo has been removed.";
+ }catch(error){message.textContent="Could not remove photo: "+(error.message||"Please try again.");}
+ finally{button.disabled=false;}
+};
+
+$("customerForm").onsubmit=async e=>{
+ e.preventDefault();const button=e.target.querySelector("button[type='submit']"),message=$("customerMessage");
+ button.disabled=true;message.textContent="Signing in...";
+ try{
+  const {data,error}=await db.functions.invoke("customer-portal",{body:{action:"login",mobile:$("mobile").value.trim(),pin:$("pin").value}});
+  if(error)throw error;if(!data?.success)throw new Error(data?.error||"Incorrect mobile number or PIN.");
+  customerToken=data.token;localStorage.setItem("customerToken",customerToken);await loadCustomerDashboard();
+ }catch(err){message.textContent="Login failed: "+err.message;}finally{button.disabled=false;}
+};
+$("customerLogoutButton").onclick=async()=>{
+ try{if(customerToken)await db.functions.invoke("customer-portal",{body:{action:"logout"},headers:{Authorization:"Bearer "+customerToken}});}
+ finally{customerToken=null;localStorage.removeItem("customerToken");customerBackExitArmed=false;if(customerBackExitTimer){clearTimeout(customerBackExitTimer);customerBackExitTimer=null;}$("customerDashboard").classList.add("hidden");$("loginSection").classList.remove("hidden");$("customerForm").reset();$("customerMessage").textContent="";}
+};
+
+$("adminForm").onsubmit=async e=>{
+ e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Signing in...";
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  if(error)throw error;if(data.user?.app_metadata?.role!=="admin"){await db.auth.signOut();throw new Error("This account does not have administrator access.");}
+  currentUser=data.user;$("loginSection").classList.add("hidden");$("adminDashboard").classList.remove("hidden");await loadDashboard();
+ }catch(err){$("loginMessage").textContent=err.message;}finally{$("loginButton").disabled=false;}
+};
+
+async function loadDashboard(){
+ $("customerRows").innerHTML="<tr><td colspan='6'>Loading...</td></tr>";$("sessionRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
+ try{
+  const [customerResult,summaryResult,sessionResult]=await Promise.all([
+   db.from("customers").select("*").order("created_at",{ascending:false}),
+   db.from("customer_reward_summary").select("*"),
+   db.from("gaming_sessions").select("*").order("played_at",{ascending:false}).limit(100)
+  ]);
+  if(customerResult.error)throw customerResult.error;if(summaryResult.error)throw summaryResult.error;if(sessionResult.error)throw sessionResult.error;
+  customers=customerResult.data||[];summaries=summaryResult.data||[];const sessions=sessionResult.data||[];
+  console.log("Customer photo data:", customers.map(c=>({name:c.full_name,photo:c.profile_photo_url})));
+  const summaryMap=new Map(summaries.map(s=>[s.customer_id,s]));
+  $("totalCustomers").textContent=customers.length;
+  $("totalPaid").textContent=(summaries.reduce((sum,s)=>sum+Number(s.lifetime_paid_minutes||0),0)/60).toFixed(1);
+  $("totalFree").textContent=(summaries.reduce((sum,s)=>sum+Number(s.free_minutes_available||0),0)/60).toFixed(1);
+  $("customerRows").innerHTML=customers.length?customers.map(c=>{const s=summaryMap.get(c.id)||{};return `<tr><td>${safe(c.full_name)}</td><td>${safe(c.mobile_number)}</td><td>${c.is_active?"Active":"Inactive"}</td><td>${(Number(s.lifetime_paid_minutes||0)/60).toFixed(1)}</td><td><strong class="free-hours-balance">${(Number(s.free_minutes_available||0)/60).toFixed(1)} hrs</strong></td><td><button type="button" data-action="viewprofile" data-id="${safe(c.id)}">VIEW PROFILE</button> <button type="button" data-action="edit" data-id="${safe(c.id)}">Edit</button></td></tr>`;}).join(""):"<tr><td colspan='6'>No customers added yet.</td></tr>";
+  $("totalCustomersRows").innerHTML=$("customerRows").innerHTML;
+  const customersWithFreeHours=customers.map(c=>({customer:c,minutes:Number((summaryMap.get(c.id)||{}).free_minutes_available||0)})).filter(item=>item.minutes>0).sort((a,b)=>b.minutes-a.minutes);
+  $("freeHoursOwnedRows").innerHTML=customersWithFreeHours.length?customersWithFreeHours.map(item=>`<tr><td>${safe(item.customer.full_name)}</td><td>${safe(item.customer.mobile_number)}</td><td><strong class="free-hours-balance">${(item.minutes/60).toFixed(1)} hrs</strong></td><td><button type="button" data-action="viewprofile" data-id="${safe(item.customer.id)}">VIEW PROFILE</button></td></tr>`).join(""):"<tr><td colspan='4'>No customers currently have free hours remaining.</td></tr>";
+  const activeCustomers=customers.filter(c=>c.is_active);
+  $("sessionCustomer").innerHTML='<option value="">Choose customer</option>'+activeCustomers.map(c=>`<option value="${safe(c.id)}">${safe(c.full_name)} - ${safe(c.mobile_number)}</option>`).join("");
+  $("sessionCustomerSuggestions").innerHTML=activeCustomers.map(c=>`<option value="${safe(c.full_name)} - ${safe(c.mobile_number)}"></option>`).join("");
+  const currentSearch=$("sessionCustomerSearch").value;
+  if(currentSearch)resolveSessionCustomer(currentSearch);
+  const customerMap=new Map(customers.map(c=>[c.id,c.full_name]));
+  $("sessionRows").innerHTML=sessions.length?sessions.map(s=>`<tr><td>${safe(new Date(s.played_at).toLocaleString())}</td><td>${safe(customerMap.get(s.customer_id)||"Unknown")}</td><td>${safe(s.session_type)}</td><td>${(Number(s.duration_minutes)/60).toFixed(2).replace(/\.?0+$/,"")} hr</td><td>${safe(s.notes||"")}</td></tr>`).join(""):"<tr><td colspan='5'>No gameplay sessions recorded yet.</td></tr>";
+ }catch(err){$("customerRows").innerHTML=`<tr><td colspan="6">Could not load data: ${safe(err.message)}</td></tr>`;$("sessionRows").innerHTML="<tr><td colspan='5'>Could not load data.</td></tr>";}
+}
+
+$("addCustomerForm").onsubmit=async e=>{
+ e.preventDefault();$("addCustomerButton").disabled=true;$("addCustomerMessage").textContent="Adding customer...";
+ try{
+  const {data:customer,error}=await db.from("customers").insert({full_name:$("newName").value.trim(),mobile_number:$("newMobile").value.trim(),is_active:true}).select("id").single();
+  if(error)throw error;
+  const {data,error:pinError}=await db.functions.invoke("customer-portal",{body:{action:"set_pin",customer_id:customer.id,pin:"0000"}});
+  if(pinError){let details=pinError.message;try{const body=await pinError.context.json();details=body.error||JSON.stringify(body);}catch(e){}throw new Error("PIN setup failed: "+details);}
+  if(!data?.success)throw new Error(data?.error||"PIN setup failed.");
+  $("addCustomerForm").reset();$("addCustomerMessage").textContent="Customer added successfully. Default PIN: 0000.";await loadDashboard();
+ }catch(err){$("addCustomerMessage").textContent="Error: "+err.message;}finally{$("addCustomerButton").disabled=false;}
+};
+
+$("sessionForm").onsubmit=async e=>{
+ e.preventDefault();$("sessionButton").disabled=true;$("sessionMessage").textContent="Saving session...";
+ try{
+  const customerSearch=$("sessionCustomerSearch").value;
+  const isSelected=resolveSessionCustomer(customerSearch);
+  const customerId=$("sessionCustomer").value;
+  const sessionType=$("sessionType").value;
+  const durationMinutes=Math.round(Number($("duration").value)*60);
+  if(!isSelected||!customerId)throw new Error("Please select a customer from the matching suggestions. Choose the full Name - Mobile Number entry.");
+  if(!Number.isFinite(durationMinutes)||durationMinutes<=0)throw new Error("Please enter a valid session duration.");
+  if(sessionType==="free"){
+   const {data:reward,error:rewardError}=await db.from("customer_reward_summary").select("free_minutes_available").eq("customer_id",customerId).single();
+   if(rewardError)throw rewardError;
+   const availableMinutes=Number(reward?.free_minutes_available||0);
+   if(availableMinutes<=0)throw new Error("This customer has no free hours available. Free sessions cannot be added.");
+   if(durationMinutes>availableMinutes)throw new Error("Not enough free hours available. Remaining balance: "+(availableMinutes/60).toFixed(2)+" hour(s).");
+  }
+  const {error}=await db.from("gaming_sessions").insert({customer_id:customerId,session_type:sessionType,duration_minutes:durationMinutes,notes:$("notes").value.trim()||null,created_by:currentUser.id});
+  if(error)throw error;$("sessionForm").reset();$("sessionCustomer").value="";$("sessionMessage").textContent="Gaming session recorded successfully.";await loadDashboard();
+ }catch(err){$("sessionMessage").textContent="Error: "+err.message;}finally{$("sessionButton").disabled=false;}
+};
+
+const handleCustomerRowAction=async e=>{
+ const button=e.target.closest("button[data-action]");if(!button)return;
+ const id=button.dataset.id,customer=customers.find(c=>c.id===id);if(!customer)return;
+ if(button.dataset.action==="viewprofile"){
+  const summary=summaries.find(item=>item.customer_id===id)||{};
+  $("adminProfileName").textContent=customer.full_name||"-";
+  $("adminProfileMobile").textContent=customer.mobile_number||"-";
+  $("adminProfileStatus").textContent=customer.is_active?"Active":"Inactive";
+  $("adminProfilePaid").textContent=(Number(summary.lifetime_paid_minutes||0)/60).toFixed(1);
+  $("adminProfileFreeAvailable").textContent=(Number(summary.free_minutes_available||0)/60).toFixed(1);
+  $("adminProfileFreeUsed").textContent=(Number(summary.free_minutes_used||0)/60).toFixed(1);
+  const photo=$("adminProfilePhoto");
+if(customer.profile_photo_url){
+  const {data:photoData,error:photoError}=await db.storage
+    .from("customer-photos")
+    .createSignedUrl(customer.profile_photo_url,3600);
+
+  if(!photoError && photoData?.signedUrl){
+    photo.src=photoData.signedUrl;
+    photo.classList.remove("hidden");
+  }else{
+    console.error("Admin profile photo error:",photoError);
+    console.log("Photo URL result:",photoData);
+    photo.removeAttribute("src");
+    photo.classList.add("hidden");
+  }
+}else{
+  photo.removeAttribute("src");
+  photo.classList.add("hidden");
+}
+  $("adminProfileModal").classList.remove("hidden");
+  $("adminProfileHistoryMessage").textContent="Loading gameplay history...";
+  $("adminProfileHistoryRows").innerHTML="<tr><td colspan='4'>Loading...</td></tr>";
+  try{
+   const {data,error}=await db.from("gaming_sessions").select("played_at,session_type,duration_minutes,notes").eq("customer_id",id).order("played_at",{ascending:false}).limit(50);
+   if(error)throw error;
+   const history=data||[];
+   $("adminProfileHistoryMessage").textContent=history.length?"Showing the latest "+history.length+" sessions.":"No gameplay history found.";
+   $("adminProfileHistoryRows").innerHTML=history.length?history.map(item=>`<tr><td>${safe(new Date(item.played_at).toLocaleString())}</td><td>${safe(item.session_type)}</td><td>${(Number(item.duration_minutes||0)/60).toFixed(2).replace(/\.?0+$/,'')} hr</td><td>${safe(item.notes||"")}</td></tr>`).join(""):"<tr><td colspan='4'>No gameplay history yet.</td></tr>";
+  }catch(error){$("adminProfileHistoryMessage").textContent="Could not load gameplay history: "+error.message;$("adminProfileHistoryRows").innerHTML="<tr><td colspan='4'>History unavailable.</td></tr>";}
+  return;
+ }
+ if(button.dataset.action==="edit"){
+  const name=prompt("Enter customer name:",customer.full_name);if(name===null)return;
+  const mobile=prompt("Enter mobile number:",customer.mobile_number);if(mobile===null)return;
+  if(!name.trim()||!mobile.trim()){alert("Name and mobile number are required.");return;}
+  const {error}=await db.from("customers").update({full_name:name.trim(),mobile_number:mobile.trim()}).eq("id",id);
+  if(error){alert("Error: "+error.message);return;}alert("Customer updated successfully.");await loadDashboard();
+ }
+ };
+$("customerRows").onclick=handleCustomerRowAction;
+$("totalCustomersRows").onclick=handleCustomerRowAction;
+$("freeHoursOwnedRows").onclick=handleCustomerRowAction;
+
+$("defaultPinButton").onclick=async()=>{
+ if(!confirm("Set PIN 0000 for ALL active customers?"))return;
+ const button=$("defaultPinButton"),message=$("defaultPinMessage");button.disabled=true;message.textContent="Setting default PIN...";
+ try{
+  const {data,error}=await db.functions.invoke("customer-portal",{body:{action:"set_default_pin"}});
+  if(error){let details=error.message;try{const body=await error.context.json();details=body.error||JSON.stringify(body);}catch(e){}throw new Error(details);}
+  if(!data?.success)throw new Error(data?.error||"Unknown error");
+  message.textContent="Success! PIN 0000 set for "+data.count+" active customers.";alert(message.textContent);
+ }catch(err){message.textContent="Error: "+err.message;alert(message.textContent);}finally{button.disabled=false;}
+};
+function openTotalCustomers(){$("totalCustomersModal").classList.remove("hidden");}
+function closeTotalCustomers(){$("totalCustomersModal").classList.add("hidden");}
+$("totalCustomersCard").onclick=openTotalCustomers;
+$("totalCustomersCard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openTotalCustomers();}};
+$("closeTotalCustomers").onclick=closeTotalCustomers;
+ $("refreshTotalCustomers").onclick=async()=>{
+  const button=$("refreshTotalCustomers");
+  button.disabled=true;
+  button.textContent="LOADING...";
+  try {
+    await loadDashboard();
+  } finally {
+    button.disabled=false;
+    button.textContent="↻ REFRESH";
+  }
+};
+$("totalCustomersModal").onclick=e=>{if(e.target===$("totalCustomersModal"))closeTotalCustomers();};
+function openFreeHoursOwned(){$("freeHoursOwnedModal").classList.remove("hidden");}
+function closeFreeHoursOwned(){$("freeHoursOwnedModal").classList.add("hidden");}
+$("totalFreeCard").onclick=openFreeHoursOwned;
+$("totalFreeCard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openFreeHoursOwned();}};
+$("closeFreeHoursOwned").onclick=closeFreeHoursOwned;
+$("freeHoursOwnedModal").onclick=e=>{if(e.target===$("freeHoursOwnedModal"))closeFreeHoursOwned();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeFreeHoursOwned();closeTotalCustomers();}});
+$("refreshButton").onclick=loadDashboard;
+function closeAdminProfile(){$("adminProfileModal").classList.add("hidden");$("adminProfilePhoto").removeAttribute("src");}
+$("closeAdminProfile").onclick=closeAdminProfile;
+$("adminProfileModal").onclick=e=>{if(e.target===$("adminProfileModal"))closeAdminProfile();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("adminProfileModal").classList.contains("hidden"))closeAdminProfile();});
+$("logoutButton").onclick=async()=>{await db.auth.signOut();currentUser=null;$("adminDashboard").classList.add("hidden");$("loginSection").classList.remove("hidden");$("adminForm").reset();$("loginMessage").textContent="";};
+
+window.addEventListener("DOMContentLoaded",async()=>{
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(session?.user){const {data,error}=await db.auth.getUser();if(!error&&data.user?.app_metadata?.role==="admin"){currentUser=data.user;$("loginSection").classList.add("hidden");$("adminDashboard").classList.remove("hidden");await loadDashboard();}}
+ }catch(err){console.error("Session restoration failed:",err);}
+ const savedCustomerToken=localStorage.getItem("customerToken");
+ if(savedCustomerToken){customerToken=savedCustomerToken;try{await loadCustomerDashboard();}catch(err){customerToken=null;localStorage.removeItem("customerToken");console.error("Customer session restoration failed:",err);}}
+});
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch(error => console.error("Service worker registration failed:", error));
+  });
+}
+</script>
+</body>
+</html>
