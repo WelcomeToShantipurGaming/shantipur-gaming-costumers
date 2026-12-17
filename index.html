@@ -297,15 +297,25 @@ th{color:#8dcfff}
 }
 
 
-.social-links{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 4px;padding:14px 10px}
-.social-links a{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #33496f;border-radius:999px;background:#101a33;color:#e5efff;text-decoration:none;font-size:13px;font-weight:700;transition:transform .15s ease,background .15s ease}
-.social-links a:hover{transform:translateY(-2px);background:#1a2b4c}
-.social-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:50%;font-size:16px;font-weight:900;color:white}
-.social-facebook{background:#1877f2}
-.social-instagram{background:linear-gradient(135deg,#7653d6,#e1306c,#f7a23b)}
-.social-tiktok{background:#111;box-shadow:inset 2px 0 #25f4ee,inset -2px 0 #fe2c55}
-.social-youtube{background:#ff0033;font-size:12px}
-@media(max-width:480px){.social-links{gap:8px}.social-links a{padding:8px 10px;font-size:12px}}
+
+/* Admin form panels side by side on desktop; stacked on mobile */
+@media (min-width:700px) {
+  #adminDashboard {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:20px;
+  }
+  #adminDashboard > .panel {
+    grid-column:1 / -1;
+  }
+  #adminDashboard > .panel:nth-of-type(3),
+  #adminDashboard > .panel:nth-of-type(4) {
+    grid-column:auto;
+  }
+}
+@media (max-width:699px) {
+  #adminDashboard { display:block; }
+}
 </style>
  <link rel="manifest" href="./manifest.json">
  <meta name="theme-color" content="#070914">
@@ -340,22 +350,14 @@ th{color:#8dcfff}
  </form>
 </section>
 
-<div class="social-links" aria-label="Follow Shantipur Gaming Zone on social media">
- <a href="https://www.facebook.com/shantipurgaming/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><span class="social-icon social-facebook">f</span>Facebook</a>
- <a href="https://www.instagram.com/shantipurgamingzone" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><span class="social-icon social-instagram">◎</span>Instagram</a>
- <a href="https://www.tiktok.com/@shantipur.gaming?is_from_webapp=1&amp;sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><span class="social-icon social-tiktok">♪</span>TikTok</a>
- <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><span class="social-icon social-youtube">▶</span>YouTube</a>
- <a href="https://maps.app.goo.gl/VXUxgVAwnvb4A6jY8" target="_blank" rel="noopener noreferrer" aria-label="Location Map"><span class="social-icon" style="background:#16a34a">⌖</span>Location Map</a>
- <a href="tel:+9779765126644" aria-label="Call Shantipur Gaming Zone"><span class="social-icon" style="background:#2563eb">☎</span>Call</a>
- <a href="https://wa.me/9779765126644" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Shantipur Gaming Zone"><span class="social-icon" style="background:#16a34a">◉</span>WhatsApp</a>
-</div>
+
 
 <section id="adminDashboard" class="hidden">
  <div class="panel section-title"><div><h2>Admin Dashboard</h2><p class="muted">Shantipur Gaming Zone Management</p></div><button id="logoutButton" type="button">LOG OUT</button></div>
  <div class="panel"><h2>Dashboard Overview</h2><div class="grid">
-  <div class="stat" id="totalCustomersCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="totalCustomersModal" title="Click to manage customers"><span>Total Customers</span><strong id="totalCustomers">0</strong><div class="muted" style="margin-top:8px">Click to manage customers ↗</div></div>
+  <div class="stat" id="totalCustomersCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="totalCustomersModal" title="Click to manage customers"><span>Total Customers</span><strong id="totalCustomers">0</strong><div class="muted" style="margin-top:8px">Click to manage customers←</div></div>
   <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
-  <div class="stat" id="totalFreeCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="freeHoursOwnedModal" title="Click to view customers with free hours remaining"><span>Free Hours Available</span><strong id="totalFree">0</strong><div class="muted" style="margin-top:8px">Click to view customer details ↗</div></div>
+  <div class="stat" id="totalFreeCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="freeHoursOwnedModal" title="Click to view customers with free hours remaining"><span>Free Hours Available</span><strong id="totalFree">0</strong><div class="muted" style="margin-top:8px">Click to view customer details←</div></div>
  </div></div>
  <div class="panel"><h2>Add New Customer</h2><form id="addCustomerForm">
   <label>Customer Full Name</label><input id="newName" required placeholder="Enter full name">
@@ -882,3 +884,4 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+
