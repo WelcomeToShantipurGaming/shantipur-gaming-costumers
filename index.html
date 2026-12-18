@@ -327,14 +327,20 @@ th{color:#8dcfff}
   #adminDashboard > .panel {
     grid-column:1 / -1;
   }
-  #adminDashboard > .panel:nth-of-type(3),
-  #adminDashboard > .panel:nth-of-type(4) {
+  #adminDashboard > .panel:nth-of-type(4),
+  #adminDashboard > .panel:nth-of-type(5) {
     grid-column:auto;
   }
 }
 @media (max-width:699px) {
   #adminDashboard { display:block; }
 }
+.registration-request-panel{margin:10px 0 0;padding:0;border:0;background:transparent;box-shadow:none}
+.registration-request-panel h3{color:#9ca9c7;font-size:13px;font-weight:500;margin:12px 0 8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.registration-request-panel .request-fields.hidden{display:none!important}
+#registrationRequestsPanel .table-wrap{margin-top:12px}
+#registrationRequestsPanel td button{white-space:nowrap}
+#selectedRegistrationRequestMessage:empty{display:none}
 </style>
  <link rel="manifest" href="./manifest.json">
  <meta name="theme-color" content="#070914">
@@ -360,6 +366,20 @@ th{color:#8dcfff}
   <button type="submit">CUSTOMER LOGIN</button>
   <p id="customerMessage" class="message">Secure customer login will be activated after backend setup.</p>
  </form>
+ <div id="registrationRequestPanel" class="registration-request-panel">
+  <h3 id="toggleRegistrationRequest" role="button" tabindex="0" aria-expanded="false" aria-controls="registrationRequestFields">Request to Join</h3>
+  <div id="registrationRequestFields" class="request-fields hidden">
+   <p class="muted">New customer? Send your details for admin verification.</p>
+   <form id="registrationRequestForm">
+    <label for="requestFullName">Your Full Name</label>
+    <input id="requestFullName" type="text" maxlength="100" required autocomplete="name" placeholder="Enter your full name">
+    <label for="requestMobile">Mobile Number</label>
+    <input id="requestMobile" type="tel" maxlength="20" required autocomplete="tel" placeholder="Enter your mobile number">
+    <button id="sendRegistrationRequestButton" type="submit">SEND JOIN REQUEST</button>
+    <p id="registrationRequestMessage" class="message" aria-live="polite"></p>
+   </form>
+  </div>
+ </div>
  <form id="adminForm" class="hidden">
   <h2>Admin Login</h2><p class="muted">Authorized management access only.</p>
   <label>Email address</label><input id="email" type="email" required placeholder="Admin email">
@@ -378,7 +398,12 @@ th{color:#8dcfff}
   <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
   <div class="stat" id="totalFreeCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="freeHoursOwnedModal" title="Click to view customers with free hours remaining"><span>Free Hours Available</span><strong id="totalFree">0</strong><div class="muted" style="margin-top:8px">Click to view customer details←</div></div>
  </div></div>
- <div class="panel"><h2>Add New Customer</h2><form id="addCustomerForm">
+ <div class="panel" id="registrationRequestsPanel">
+  <div class="section-title"><div><h2 style="margin:0">Customer Registration Requests</h2><p class="muted" style="margin:7px 0 0">Review requests before creating customer accounts.</p></div><button id="refreshRegistrationRequests" type="button">REFRESH REQUESTS</button></div>
+  <p id="registrationRequestsMessage" class="message" aria-live="polite">Loading requests...</p>
+  <div class="table-wrap"><table><thead><tr><th>Request Date</th><th>Customer Name</th><th>Mobile Number</th><th>Action</th></tr></thead><tbody id="registrationRequestRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+ </div>
+ <div class="panel" id="addCustomerPanel"><h2>Add New Customer</h2><p id="selectedRegistrationRequestMessage" class="message"></p><form id="addCustomerForm">
   <label>Customer Full Name</label><input id="newName" required placeholder="Enter full name">
   <label>Mobile Number</label><input id="newMobile" required type="tel" placeholder="Enter mobile number">
   <button id="addCustomerButton" type="submit">ADD CUSTOMER</button><p id="addCustomerMessage" class="message"></p>
@@ -553,6 +578,8 @@ const SUPABASE_URL = "https://yftiayfepoqmsstldpee.supabase.co";
 const SUPABASE_KEY = "sb_publishable_diqqf2imUtllgFyEIfrL6A_D01sTFhp";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null, customers = [], summaries = [];
+let pendingRegistrationRequests = [];
+let selectedRegistrationRequestId = null;
 const $ = id => document.getElementById(id);
 function setAdminSectionCollapsed(contentId,buttonId,collapsed){
  const content=$(contentId),button=$(buttonId);
@@ -588,8 +615,8 @@ function resolveSessionCustomer(value){
 $("sessionCustomerSearch").addEventListener("input",e=>{resolveSessionCustomer(e.target.value);});
 $("sessionCustomerSearch").addEventListener("change",e=>{resolveSessionCustomer(e.target.value);});
 
-$("customerTab").onclick=()=>{$("customerTab").classList.add("active");$("adminTab").classList.remove("active");$("customerForm").classList.remove("hidden");$("adminForm").classList.add("hidden");};
-$("adminTab").onclick=()=>{$("adminTab").classList.add("active");$("customerTab").classList.remove("active");$("adminForm").classList.remove("hidden");$("customerForm").classList.add("hidden");};
+$("customerTab").onclick=()=>{$("customerTab").classList.add("active");$("adminTab").classList.remove("active");$("customerForm").classList.remove("hidden");$("registrationRequestPanel").classList.remove("hidden");$("adminForm").classList.add("hidden");};
+$("adminTab").onclick=()=>{$("adminTab").classList.add("active");$("customerTab").classList.remove("active");$("adminForm").classList.remove("hidden");$("customerForm").classList.add("hidden");$("registrationRequestPanel").classList.add("hidden");};
 
 let customerToken = null;
 let customerBackExitArmed = false;
@@ -717,6 +744,35 @@ $("removePhotoButton").onclick=async()=>{
  finally{button.disabled=false;}
 };
 
+const toggleRegistrationRequest=()=>{
+ const fields=$("registrationRequestFields"),heading=$("toggleRegistrationRequest");
+ const opening=fields.classList.contains("hidden");
+ fields.classList.toggle("hidden",!opening);heading.setAttribute("aria-expanded",String(opening));
+};
+$("toggleRegistrationRequest").onclick=toggleRegistrationRequest;
+$("toggleRegistrationRequest").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleRegistrationRequest();}};
+
+$("registrationRequestForm").onsubmit=async e=>{
+ e.preventDefault();
+ const button=$("sendRegistrationRequestButton"),message=$("registrationRequestMessage");
+ const fullName=$("requestFullName").value.trim(),mobileNumber=$("requestMobile").value.trim();
+ if(fullName.length<2){message.textContent="Please enter your full name.";return;}
+ if(normalizePhone(mobileNumber).length<7){message.textContent="Please enter a valid mobile number.";return;}
+ button.disabled=true;message.textContent="Sending your request...";
+ try{
+  const {data:alreadyRegistered,error:checkError}=await db.rpc("is_customer_mobile_registered",{p_mobile_number:mobileNumber});
+  if(checkError)throw new Error("Could not verify this mobile number. Please contact the gaming zone.");
+  if(alreadyRegistered){alert("This mobile number is already registered. Please use Customer Login.");message.textContent="This mobile number is already registered. Please log in instead.";return;}
+  const {error}=await db.from("customer_registration_requests").insert({full_name:fullName,mobile_number:mobileNumber});
+  if(error)throw error;
+  e.target.reset();
+  message.textContent="Your request has been sent. The admin will verify your details before creating your customer account.";
+ }catch(error){
+  const detail=error?.message||"Please try again later.";
+  message.textContent=/duplicate|unique/i.test(detail)?"A pending request already exists for this mobile number.":"Could not send your request: "+detail;
+ }finally{button.disabled=false;}
+};
+
 $("customerForm").onsubmit=async e=>{
  e.preventDefault();const button=e.target.querySelector("button[type='submit']"),message=$("customerMessage");
  button.disabled=true;message.textContent="Signing in...";
@@ -739,6 +795,34 @@ $("adminForm").onsubmit=async e=>{
   currentUser=data.user;$("loginSection").classList.add("hidden");$("adminDashboard").classList.remove("hidden");await loadDashboard();
  }catch(err){$("loginMessage").textContent=err.message;}finally{$("loginButton").disabled=false;}
 };
+
+async function loadRegistrationRequests(){
+ const message=$("registrationRequestsMessage"),rows=$("registrationRequestRows");
+ message.textContent="Loading requests...";rows.innerHTML="<tr><td colspan='4'>Loading...</td></tr>";
+ try{
+  const {data,error}=await db.from("customer_registration_requests").select("id,full_name,mobile_number,created_at,status").eq("status","pending").order("created_at",{ascending:true});
+  if(error)throw error;
+  pendingRegistrationRequests=data||[];
+  message.textContent=pendingRegistrationRequests.length?pendingRegistrationRequests.length+" pending request(s) awaiting verification.":"No pending registration requests.";
+  rows.innerHTML=pendingRegistrationRequests.length?pendingRegistrationRequests.map(request=>`<tr><td>${safe(new Date(request.created_at).toLocaleString())}</td><td>${safe(request.full_name)}</td><td>${safe(request.mobile_number)}</td><td><button type="button" data-registration-action="use" data-id="${safe(request.id)}">USE DETAILS</button></td></tr>`).join(""):
+   "<tr><td colspan='4'>No pending requests.</td></tr>";
+ }catch(error){
+  pendingRegistrationRequests=[];
+  message.textContent="Could not load registration requests: "+(error.message||"Unknown error");
+  rows.innerHTML="<tr><td colspan='4'>Requests unavailable. Check the registration-request SQL and admin permissions.</td></tr>";
+ }
+}
+$("registrationRequestRows").onclick=e=>{
+ const button=e.target.closest("button[data-registration-action='use']");if(!button)return;
+ const request=pendingRegistrationRequests.find(item=>item.id===button.dataset.id);if(!request)return;
+ selectedRegistrationRequestId=request.id;
+ $("newName").value=request.full_name||"";
+ $("newMobile").value=request.mobile_number||"";
+ $("selectedRegistrationRequestMessage").textContent="Selected request from "+request.full_name+". Verify the details, then click ADD CUSTOMER to create the account.";
+ $("addCustomerPanel").scrollIntoView({behavior:"smooth",block:"center"});
+ $("newName").focus({preventScroll:true});
+};
+$("refreshRegistrationRequests").onclick=loadRegistrationRequests;
 
 async function loadDashboard(){
  $("customerRows").innerHTML="<tr><td colspan='6'>Loading...</td></tr>";$("sessionRows").innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
@@ -766,6 +850,7 @@ async function loadDashboard(){
   if(currentSearch)resolveSessionCustomer(currentSearch);
   const customerMap=new Map(customers.map(c=>[c.id,c.full_name]));
   $("sessionRows").innerHTML=sessions.length?sessions.map(s=>`<tr><td>${safe(new Date(s.played_at).toLocaleString())}</td><td>${safe(customerMap.get(s.customer_id)||"Unknown")}</td><td>${safe(s.session_type)}</td><td>${(Number(s.duration_minutes)/60).toFixed(2).replace(/\.?0+$/,"")} hr</td><td>${safe(s.notes||"")}</td></tr>`).join(""):"<tr><td colspan='5'>No gameplay sessions recorded yet.</td></tr>";
+  await loadRegistrationRequests();
  }catch(err){$("customerRows").innerHTML=`<tr><td colspan="6">Could not load data: ${safe(err.message)}</td></tr>`;$("sessionRows").innerHTML="<tr><td colspan='5'>Could not load data.</td></tr>";}
 }
 
@@ -777,7 +862,16 @@ $("addCustomerForm").onsubmit=async e=>{
   const {data,error:pinError}=await db.functions.invoke("customer-portal",{body:{action:"set_pin",customer_id:customer.id,pin:"0000"}});
   if(pinError){let details=pinError.message;try{const body=await pinError.context.json();details=body.error||JSON.stringify(body);}catch(e){}throw new Error("PIN setup failed: "+details);}
   if(!data?.success)throw new Error(data?.error||"PIN setup failed.");
-  $("addCustomerForm").reset();$("addCustomerMessage").textContent="Customer added successfully. Default PIN: 0000.";await loadDashboard();
+  let requestStatusNote="";
+  if(selectedRegistrationRequestId){
+   const requestId=selectedRegistrationRequestId;
+   const {error:requestUpdateError}=await db.from("customer_registration_requests").update({status:"approved",reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",requestId).eq("status","pending");
+   if(requestUpdateError)requestStatusNote=" The customer was created, but the request status could not be updated: "+requestUpdateError.message;
+   selectedRegistrationRequestId=null;
+  }
+  $("addCustomerForm").reset();$("selectedRegistrationRequestMessage").textContent="";
+  $("addCustomerMessage").textContent="Customer added successfully. Default PIN: 0000."+requestStatusNote;
+  await loadDashboard();
  }catch(err){$("addCustomerMessage").textContent="Error: "+err.message;}finally{$("addCustomerButton").disabled=false;}
 };
 
