@@ -342,6 +342,27 @@ th{color:#8dcfff}
 #registrationRequestsPanel td button{white-space:nowrap}
 #selectedRegistrationRequestMessage:empty{display:none}
 
+
+/* Compact incoming registration request popup above Add New Customer */
+.registration-request-popup{margin:18px 0 12px;padding:17px 19px;border:1px solid rgba(80,190,255,.55);border-radius:16px;background:linear-gradient(120deg,rgba(14,39,76,.98),rgba(25,17,57,.98));box-shadow:0 10px 32px rgba(0,0,0,.3),0 0 22px rgba(40,150,255,.12);animation:requestPopupIn .25s ease-out}
+.registration-request-popup.hidden{display:none!important}
+.request-popup-heading{display:flex;align-items:center;gap:12px}
+.request-popup-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:rgba(69,183,255,.15);border:1px solid rgba(99,200,255,.35);font-size:21px;color:#8be1ff}
+.request-popup-heading h2{margin:0;color:#9ce6ff;font-size:17px}
+.request-popup-heading p{margin:5px 0 0;color:#b5c7e8;font-size:12px}
+.request-refresh{margin-left:auto;padding:8px 11px;font-size:18px}
+.request-popup-list{display:grid;gap:9px;margin-top:13px}
+.request-popup-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 13px;border:1px solid rgba(117,157,215,.22);border-radius:11px;background:rgba(4,12,30,.58)}
+.request-popup-details{min-width:180px;flex:1}
+.request-popup-details strong{display:block;color:#fff;font-size:14px}
+.request-popup-details span{display:block;margin-top:4px;color:#aebfdf;font-size:12px}
+.request-popup-actions{display:flex;gap:8px;flex-wrap:wrap}
+.request-popup-actions button{padding:9px 13px;font-size:11px}
+.request-accept{background:linear-gradient(100deg,#13a878,#087e69)!important}
+.request-cancel{background:linear-gradient(100deg,#a83c55,#74283e)!important}
+@keyframes requestPopupIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.registration-request-popup{padding:14px}.request-popup-item{align-items:flex-start}.request-popup-actions{width:100%}.request-popup-actions button{flex:1}}
+
 /* Branded duplicate-customer notice */
 .sg-popup-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,5,18,.82);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 .sg-popup-overlay[hidden]{display:none!important}
@@ -412,10 +433,9 @@ th{color:#8dcfff}
   <div class="stat"><span>Total Paid Hours</span><strong id="totalPaid">0</strong></div>
   <div class="stat" id="totalFreeCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="freeHoursOwnedModal" title="Click to view customers with free hours remaining"><span>Free Hours Available</span><strong id="totalFree">0</strong><div class="muted" style="margin-top:8px">Click to view customer details←</div></div>
  </div></div>
- <div class="panel" id="registrationRequestsPanel">
-  <div class="section-title"><div><h2 style="margin:0">Customer Registration Requests</h2><p class="muted" style="margin:7px 0 0">Review requests before creating customer accounts.</p></div><button id="refreshRegistrationRequests" type="button">REFRESH REQUESTS</button></div>
-  <p id="registrationRequestsMessage" class="message" aria-live="polite">Loading requests...</p>
-  <div class="table-wrap"><table><thead><tr><th>Request Date</th><th>Customer Name</th><th>Mobile Number</th><th>Action</th></tr></thead><tbody id="registrationRequestRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+ <div id="registrationRequestPopup" class="registration-request-popup hidden" role="region" aria-live="polite" aria-label="New customer requests">
+  <div class="request-popup-heading"><span class="request-popup-icon">✉</span><div><h2>New Customer Request</h2><p id="registrationRequestsMessage">A customer wants to join Shantipur Gaming Zone.</p></div><button id="refreshRegistrationRequests" type="button" class="request-refresh">↻</button></div>
+  <div id="registrationRequestCards" class="request-popup-list"></div>
  </div>
  <div class="panel" id="addCustomerPanel"><h2>Add New Customer</h2><p id="selectedRegistrationRequestMessage" class="message"></p><form id="addCustomerForm">
   <label>Customer Full Name</label><input id="newName" required placeholder="Enter full name">
@@ -829,30 +849,40 @@ $("adminForm").onsubmit=async e=>{
 };
 
 async function loadRegistrationRequests(){
- const message=$("registrationRequestsMessage"),rows=$("registrationRequestRows");
- message.textContent="Loading requests...";rows.innerHTML="<tr><td colspan='4'>Loading...</td></tr>";
+ const popup=$("registrationRequestPopup"),message=$("registrationRequestsMessage"),cards=$("registrationRequestCards");
+ message.textContent="Checking for new requests...";
  try{
   const {data,error}=await db.from("customer_registration_requests").select("id,full_name,mobile_number,created_at,status").eq("status","pending").order("created_at",{ascending:true});
   if(error)throw error;
   pendingRegistrationRequests=data||[];
-  message.textContent=pendingRegistrationRequests.length?pendingRegistrationRequests.length+" pending request(s) awaiting verification.":"No pending registration requests.";
-  rows.innerHTML=pendingRegistrationRequests.length?pendingRegistrationRequests.map(request=>`<tr><td>${safe(new Date(request.created_at).toLocaleString())}</td><td>${safe(request.full_name)}</td><td>${safe(request.mobile_number)}</td><td><button type="button" data-registration-action="use" data-id="${safe(request.id)}">USE DETAILS</button></td></tr>`).join(""):
-   "<tr><td colspan='4'>No pending requests.</td></tr>";
+  if(!pendingRegistrationRequests.length){popup.classList.add("hidden");cards.innerHTML="";return;}
+  popup.classList.remove("hidden");
+  message.textContent=pendingRegistrationRequests.length+" request(s) waiting for your verification. Accept to fill the Add New Customer form, or cancel if the request is not valid.";
+  cards.innerHTML=pendingRegistrationRequests.map(request=>`<div class="request-popup-item"><div class="request-popup-details"><strong>${safe(request.full_name)}</strong><span>📱 ${safe(request.mobile_number)} · ${safe(new Date(request.created_at).toLocaleString())}</span></div><div class="request-popup-actions"><button type="button" class="request-accept" data-registration-action="accept" data-id="${safe(request.id)}">✓ ACCEPT</button><button type="button" class="request-cancel" data-registration-action="cancel" data-id="${safe(request.id)}">✕ CANCEL</button></div></div>`).join("");
  }catch(error){
-  pendingRegistrationRequests=[];
-  message.textContent="Could not load registration requests: "+(error.message||"Unknown error");
-  rows.innerHTML="<tr><td colspan='4'>Requests unavailable. Check the registration-request SQL and admin permissions.</td></tr>";
+  popup.classList.remove("hidden");message.textContent="Could not load requests: "+(error.message||"Unknown error");cards.innerHTML="";
  }
 }
-$("registrationRequestRows").onclick=e=>{
- const button=e.target.closest("button[data-registration-action='use']");if(!button)return;
+$("registrationRequestCards").onclick=async e=>{
+ const button=e.target.closest("button[data-registration-action]");if(!button)return;
  const request=pendingRegistrationRequests.find(item=>item.id===button.dataset.id);if(!request)return;
- selectedRegistrationRequestId=request.id;
- $("newName").value=request.full_name||"";
- $("newMobile").value=request.mobile_number||"";
- $("selectedRegistrationRequestMessage").textContent="Selected request from "+request.full_name+". Verify the details, then click ADD CUSTOMER to create the account.";
- $("addCustomerPanel").scrollIntoView({behavior:"smooth",block:"center"});
- $("newName").focus({preventScroll:true});
+ if(button.dataset.registrationAction==="accept"){
+  selectedRegistrationRequestId=request.id;
+  $("newName").value=request.full_name||"";
+  $("newMobile").value=request.mobile_number||"";
+  $("selectedRegistrationRequestMessage").textContent="Request accepted for verification. Check the name and mobile number, then click ADD CUSTOMER to create the account.";
+  $("addCustomerPanel").scrollIntoView({behavior:"smooth",block:"center"});
+  $("newName").focus({preventScroll:true});
+  return;
+ }
+ if(!confirm("Cancel this join request from "+request.full_name+"? This will not create a customer account."))return;
+ button.disabled=true;
+ try{
+  const {error}=await db.from("customer_registration_requests").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",request.id).eq("status","pending");
+  if(error)throw error;
+  if(selectedRegistrationRequestId===request.id){selectedRegistrationRequestId=null;$("selectedRegistrationRequestMessage").textContent="";}
+  await loadRegistrationRequests();
+ }catch(error){alert("Could not cancel this request: "+(error.message||"Please try again."));button.disabled=false;}
 };
 $("refreshRegistrationRequests").onclick=loadRegistrationRequests;
 
